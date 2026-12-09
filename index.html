@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dustfall">
+<meta name="theme-color" content="#140b1f">
+<title>Dustfall Colony</title>
+<!-- paint the page dark and hide the interface until the stylesheets are in, so the raw HTML never flashes (#39); hud.css shows it again -->
+<style>html,body{background:#140b1f;margin:0}body>*{visibility:hidden}</style>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=Quicksand:wght@400;500;600;700&display=swap">
+</head>
+<body>
+<canvas id="cv" aria-label="Colony map"></canvas>
+
+<div id="top">
+  <div id="res"></div>
+  <div id="strip">
+    <div id="status"><b id="lvlB">Lv 1</b><i id="lvlI">&nbsp;</i><span id="storm" role="button" tabindex="0" hidden></span><span id="raid">Raid in —</span></div>
+    <button id="goalMin" aria-label="Show current goal" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4h12l-3 4.5 3 4.5H6"/></svg><i class="gdot"></i></button>
+    <button id="menuB" aria-label="Colony menu">⋯</button>
+    <button id="avB" aria-label="Your avatar"></button>
+  </div>
+  <div id="goalC"><button id="goal"><span class="gl"><span class="k">Goal</span> <span id="goalT">—</span> <em id="goalR"></em></span><small id="goalW"></small></button><button id="goalX" aria-label="Hide goal">✕</button><i class="gdot"></i></div>
+</div>
+
+<div id="bar">
+  <div id="coach" hidden>Tap <b>Build</b> to place your Ice Extractor</div>
+  <button class="act build" id="buildB"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 20h16M6 20V10l6-5 6 5v10M10 20v-5h4v5"/></svg><span>Build</span></button>
+  <button class="act research" id="resB"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9.5A1.2 1.2 0 0 0 6 20h12a1.2 1.2 0 0 0 1-1.5L14 9V3M7.5 14h9"/></svg><span id="resL">Research</span></button>
+  <button class="act edit" id="editB" aria-label="Edit mode: move buildings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg><span class="lb">Edit</span></button>
+  <button class="act battle" id="battleB"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l3 7h6l-5 4 2 7-6-4-6 4 2-7-5-4h6z"/></svg><span>Battle</span></button>
+</div>
+
+<div id="hint" hidden><div class="in"><span id="hintT"></span><button class="b2" id="placeB">Place</button><button class="b2 ghost" id="cancelB">Cancel</button></div></div>
+<div id="sheet" role="dialog" aria-modal="false"></div>
+<div id="dress" hidden role="dialog" aria-modal="true" aria-labelledby="drTitle"></div>
+<div id="toast"><div id="toastD"></div></div>
+<div id="talk" hidden role="dialog" aria-modal="true" aria-labelledby="talkC">
+  <div class="tk">
+    <div id="talkC"></div>
+    <div class="tk-who"><div id="talkP"></div><div><b id="talkN"></b><span id="talkR"></span></div></div>
+    <p id="talkT" aria-live="polite"></p>
+    <div class="btns"><button class="b2 ghost" id="talkS">Skip</button><button class="b2 gold" id="talkG">Next</button></div>
+  </div>
+</div>
+
+<div id="intro">
+  <div class="box">
+    <small class="kicker">Solar Frontier Program</small>
+    <h1>Cyber Colony</h1>
+    <p>Your landing ship is in orbit. Pick the world for your first base. Keep your colonists fed and watered, and hold off the raider drones.</p>
+    <div class="worlds" id="worldPick"></div>
+    <p class="muted">Tap <b>Build</b> to place your first buildings. Follow the <b>Goal</b> at the top if you are not sure what to do next. Later planets open as your colonies grow.</p>
+  </div>
+</div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
