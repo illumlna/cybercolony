@@ -1,0 +1,194 @@
+/* Frontier look, feminine edition: plum glass panels with rose and lavender glow, soft rounded shapes, Comfortaa headings. Loaded after style.css and only overrides it. */
+:root{
+  --space:#140b1f;
+  --panel:rgba(34,20,48,.84);
+  --panel2:#1e1229;
+  --ink:#fdf6ff;
+  --muted:#c2b0d0;
+  --teal:#ff8fc8;       /* main accent: rose */
+  --gold:#ffd2a6;       /* champagne */
+  --purple:#bba8ff;     /* lavender */
+  --danger:#ff5c7c;
+  --gc:255,143,200;     /* glow colour as r,g,b */
+  --line:rgba(255,180,225,.26);
+  --glow:0 0 0 1px rgba(var(--gc),.10),0 0 16px rgba(var(--gc),.16),inset 0 1px 0 rgba(255,255,255,.08);
+  --display:"Comfortaa","Quicksand",system-ui,sans-serif;
+  --body:"Quicksand",ui-sans-serif,system-ui,sans-serif;
+}
+body{background:var(--space)}
+
+/* the stylesheets are in: show the interface that index.html hides while loading (#39) */
+html body>*{visibility:visible}
+
+/* top: resource chips and status strip read as one instrument panel */
+.chip,#status,#goal,#goalMin,#menuB,#hudX{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--glow);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.chip b,#status b{font-family:var(--display);font-weight:700;letter-spacing:.03em}
+#status b{color:var(--teal)}
+#goal .k{color:var(--teal);text-transform:uppercase;letter-spacing:.12em;font-size:.7rem}
+#avB{border:2px solid var(--teal);box-shadow:0 0 12px rgba(var(--gc),.45)}
+
+/* bottom bar: dark glass keys with a coloured light strip on top, like the console desks */
+#bar .act{background:linear-gradient(180deg,rgba(52,30,70,.95),rgba(24,13,34,.95));color:var(--ink);border:1px solid var(--line);border-radius:18px;
+  box-shadow:var(--glow),inset 0 2px 0 var(--k,var(--teal));font-family:var(--display);font-weight:700;font-size:min(.72rem,15px);letter-spacing:.08em;text-transform:uppercase}
+#bar .act svg{color:var(--k,var(--teal));filter:drop-shadow(0 0 4px var(--k,var(--teal)))}
+#bar .act.build{--k:var(--teal);background:linear-gradient(180deg,rgba(120,44,96,.95),rgba(48,18,44,.95));border-color:rgba(var(--gc),.6)}
+#bar .act.research{--k:var(--purple)}
+#bar .act.edit{--k:#fbe6f4}
+#bar .act.battle{--k:var(--gold)}
+#bar .act.na{background:rgba(36,24,46,.9);color:var(--muted)}
+#coach{background:var(--teal);color:#3d0f2c;border-radius:14px;box-shadow:0 0 16px rgba(var(--gc),.5)}
+#coach::after{border-top-color:var(--teal)}
+
+/* sheets, hints, toasts, dialogue: bridge glass */
+#sheet,#hint .in,#toast div,.tk{background:linear-gradient(180deg,rgba(40,24,56,.97),rgba(20,11,30,.97));border:1px solid var(--line);box-shadow:var(--glow)}
+#sheet{border-radius:26px 26px 0 0;border-top:2px solid rgba(var(--gc),.55)}
+.sh-head h3,#talkC{font-family:var(--display);font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:1rem;color:var(--teal);text-shadow:0 0 10px rgba(var(--gc),.5)}
+.card{background:rgba(255,190,230,.05);border:1px solid var(--line);border-radius:16px}
+.b2{border-radius:999px;background:var(--teal);color:#3d0f2c;padding-inline:16px;text-transform:uppercase;letter-spacing:.05em;font-size:.8rem}
+.b2.gold{background:var(--gold);color:#3a2210}
+.b2.ghost{background:rgba(var(--gc),.06)}
+.b2.na,.b2[disabled]{background:#2c1d38}
+#toast div{border-color:rgba(var(--gc),.55)}
+#toast div::before{color:var(--teal)}
+
+/* dialogue: the speaker on a holo comm screen */
+/* the comm screen: a tall rounded screen, so a helmet under the arm fits. holo: clean blue hologram; glitch: a short jolt as the line starts; enemy: red, flickering signal */
+#talkP{border-radius:18px;border:1px solid #9fd0ff;box-shadow:0 0 14px rgba(120,180,255,.45);position:relative;width:96px;height:120px;
+  background:radial-gradient(ellipse at 50% 35%,#3a6aa6,#1a2f5a 60%,#101a38)}
+#talkP svg{object-fit:contain}
+#talkP::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(160,210,255,.14) 0 1px,transparent 1px 3px);pointer-events:none}
+#talkP[data-fx=glitch]{border-color:var(--purple);box-shadow:0 0 14px rgba(187,168,255,.5);background:radial-gradient(ellipse at 50% 35%,#5a3e8e,#2a1a4a 60%,#160d28)}
+#talkP[data-fx=glitch].on :is(svg,img){animation:glitch .45s steps(2) 1}
+#talkP[data-fx=enemy]{border-color:var(--danger);box-shadow:0 0 16px rgba(255,60,90,.55);background:radial-gradient(ellipse at 50% 35%,#6a1a2a,#34101a 60%,#1a070c)}
+#talkP[data-fx=enemy] svg{filter:sepia(.4) hue-rotate(-30deg) saturate(1.6)}
+#talkP[data-fx=enemy] :is(svg,img){animation:flicker 2.4s infinite}
+#talkP[data-fx=enemy]::after{background:repeating-linear-gradient(0deg,rgba(255,60,90,.18) 0 1px,transparent 1px 3px);animation:roll 1.2s linear infinite}
+@keyframes glitch{0%{transform:translate(-4px,0);filter:hue-rotate(90deg)}25%{transform:translate(3px,1px);clip-path:inset(20% 0 40% 0)}50%{transform:translate(-2px,-1px)}75%{transform:translate(2px,0);clip-path:inset(60% 0 5% 0)}100%{transform:none}}
+@keyframes flicker{0%,100%{opacity:1}6%{opacity:.6}8%{opacity:1;transform:translateX(2px)}10%{transform:none}52%{opacity:.85}54%{opacity:.4}56%{opacity:1}}
+@keyframes roll{to{background-position:0 6px}}
+@media (prefers-reduced-motion:reduce){#talkP svg,#talkP img,#talkP::after{animation:none!important}}
+#talkN{font-family:var(--display);font-weight:700;letter-spacing:.05em}
+
+/* intro: starfield and the world pick */
+#intro{background:
+  radial-gradient(1px 1px at 12% 18%,#fff 50%,transparent),radial-gradient(1px 1px at 72% 12%,#ffe0f2 50%,transparent),
+  radial-gradient(1.5px 1.5px at 40% 70%,#fff 50%,transparent),radial-gradient(1px 1px at 86% 58%,#fff 50%,transparent),
+  radial-gradient(1px 1px at 22% 84%,#e6dcff 50%,transparent),radial-gradient(1.5px 1.5px at 58% 34%,#fff 50%,transparent),
+  radial-gradient(ellipse at 80% 0%,rgba(187,168,255,.38),transparent 55%),radial-gradient(ellipse at 10% 100%,rgba(var(--gc),.22),transparent 55%),
+  rgba(18,9,26,.94)}
+#intro .kicker{font-family:var(--display);letter-spacing:.3em;text-transform:uppercase;font-size:.7rem;color:var(--teal)}
+#intro h1{font-family:var(--display);font-weight:700;letter-spacing:.02em;color:#fff6fc;text-shadow:0 0 18px rgba(var(--gc),.6),0 0 2px #fff;font-size:clamp(2rem,10vw,3.4rem)}
+
+.worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;width:100%;margin-top:6px}
+.world{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 10px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--glow)}
+.world:not([disabled]):hover{border-color:var(--teal)}
+.world .disc{width:64px;height:64px;border-radius:50%;box-shadow:0 0 24px rgba(255,190,230,.3),inset -8px -10px 18px rgba(0,0,0,.55)}
+.world b{font-family:var(--display);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.world small{color:var(--muted);font-size:.75rem;line-height:1.35}
+.world .perk{color:var(--gold);font-size:.7rem}
+.world em{font-style:normal;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--teal)}
+.world.here{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal),0 0 18px rgba(var(--gc),.35)}
+.world[disabled]{opacity:.5;cursor:not-allowed}
+/* Solar System map: sizes are in --u, 1% of the map's long side, so the whole system scales as one picture */
+.ss-map{--u:1cqw;position:relative;isolation:isolate;box-sizing:border-box;width:100%;aspect-ratio:100/44;container-type:inline-size;overflow:hidden;border-radius:18px;border:1px solid var(--line);
+  background:radial-gradient(40% 60% at 62% 30%,rgba(120,60,170,.16),transparent 70%),radial-gradient(35% 50% at 85% 80%,rgba(40,90,170,.14),transparent 70%),radial-gradient(30% 40% at 30% 85%,rgba(170,50,120,.1),transparent 70%),#05040b}
+/* two tiled star layers: many stars for the cost of a few gradients */
+.ss-map::before,.ss-map::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background-image:radial-gradient(1px 1px at 12px 18px,#fff,transparent),radial-gradient(1px 1px at 61px 77px,#cfe0ff,transparent),radial-gradient(1px 1px at 97px 33px,#fff,transparent),radial-gradient(1.5px 1.5px at 140px 120px,#ffe9c8,transparent),radial-gradient(1px 1px at 33px 140px,#fff,transparent);
+  background-size:170px 170px;opacity:.7}
+.ss-map::after{background-size:97px 113px;background-position:40px 20px;opacity:.35}
+.ss-map svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.ss-orb circle{fill:none;stroke:rgba(200,210,255,.16);stroke-width:1;vector-effect:non-scaling-stroke;stroke-dasharray:3 4}
+.ss-dust{fill:none;stroke:rgba(190,180,170,.045);stroke-width:6}.ss-dust.k{stroke:rgba(170,190,220,.04);stroke-width:10}
+/* a faint scanner grid in the corner, for the cyber look */
+.ss-hud{position:absolute;right:2%;bottom:4%;width:22%;height:30%;z-index:-1;pointer-events:none;opacity:.5;
+  background:linear-gradient(rgba(var(--gc),.35) 1px,transparent 1px) 0 0/100% 20%,linear-gradient(90deg,rgba(var(--gc),.35) 1px,transparent 1px) 0 0/12.5% 100%;
+  -webkit-mask:radial-gradient(closest-side,#000,transparent);mask:radial-gradient(closest-side,#000,transparent)}
+.ss-tag{position:absolute;translate:-50% -50%;font-style:normal;font-family:var(--display);font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(200,210,255,.4);white-space:nowrap;pointer-events:none}
+.ss-host,.ss-pl .d,.ss-info .d{display:block;border-radius:50%;background:var(--bg);box-shadow:inset -.3em -.35em .6em rgba(0,0,0,.6)}
+.ss-host{position:absolute;font-style:normal;width:calc(var(--s)*var(--u));aspect-ratio:1;translate:-50% -50%;font-size:calc(var(--s)*.25*var(--u))}
+.ss-host span{position:absolute;left:50%;top:calc(100% + 4px);translate:-50% 0;white-space:nowrap;font-family:var(--display);font-size:.6rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(210,220,240,.55);text-shadow:0 0 4px #000}
+.ss-host.earth{--bg:radial-gradient(circle at 62% 38%,#3e9a4a 0 11%,transparent 13%),radial-gradient(ellipse 18% 12% at 34% 62%,#4fa856 0 60%,transparent),radial-gradient(circle at 50% 12%,#fff 0 9%,transparent 12%),radial-gradient(circle at 32% 30%,#a6dcff,#2477d8 50%,#062a68);box-shadow:inset -.3em -.35em .6em rgba(0,0,0,.6),0 0 calc(.6*var(--u)) rgba(120,190,255,.7)}
+.ss-host.jupiter{--bg:radial-gradient(circle at 34% 30%,rgba(255,250,235,.35),transparent 45%),radial-gradient(ellipse 13% 7% at 64% 66%,#c25a3c 0 55%,#d89a70 75%,transparent),
+  linear-gradient(180deg,#e9d6b8 0 9%,#c08a5e 9% 15%,#efe0c6 15% 24%,#a96e48 24% 30%,#e8d2ae 30% 40%,#f3e6d0 40% 50%,#b47c52 50% 56%,#e6cca4 56% 66%,#a46a44 66% 72%,#dcc09a 72% 84%,#b88a64 84% 100%);
+  box-shadow:inset -.35em -.3em .8em rgba(0,0,0,.65),0 0 calc(1.2*var(--u)) rgba(255,220,170,.18)}
+.ss-host.saturn{--bg:radial-gradient(circle at 34% 30%,rgba(255,250,230,.4),transparent 45%),linear-gradient(175deg,#f4e4b8 0 12%,#dcc08a 12% 20%,#efdaa8 20% 34%,#cfae74 34% 42%,#f0dcaa 42% 60%,#c9a46a 60% 70%,#e8d09c 70% 100%)}
+/* the ring: the back half behind the planet, the front half over it */
+.ss-host.saturn::after{content:"";position:absolute;left:50%;top:50%;width:250%;height:62%;translate:-50% -50%;rotate:-16deg;border-radius:50%;
+  background:radial-gradient(closest-side,transparent 55%,rgba(210,190,150,.7) 57% 66%,rgba(90,70,50,.35) 67% 69%,rgba(240,222,182,.9) 70% 86%,rgba(190,170,130,.45) 87% 96%,transparent 99%)}
+/* one ring over the planet: the front half always shows, the back half only outside the planet's disc */
+.ss-host.saturn::after{--m:radial-gradient(circle calc(var(--s)*var(--u)/2),transparent 97%,#000);-webkit-mask:linear-gradient(transparent 50%,#000 50%),var(--m);mask:linear-gradient(transparent 50%,#000 50%),var(--m)}
+.ss-host.mercury{--bg:radial-gradient(circle at 60% 58%,rgba(60,50,44,.5) 0 9%,transparent 12%),radial-gradient(circle at 38% 66%,rgba(60,50,44,.4) 0 7%,transparent 10%),radial-gradient(circle at 34% 30%,#e2d8cc,#8e8276 50%,#2e2824)}
+.ss-host.venus{--bg:radial-gradient(ellipse 40% 10% at 45% 40%,rgba(255,250,225,.55),transparent),radial-gradient(ellipse 34% 8% at 55% 66%,rgba(200,150,70,.45),transparent),radial-gradient(circle at 34% 30%,#fff4d2,#e6bd72 45%,#a8702e 75%,#4a2c0c);box-shadow:inset -.3em -.35em .6em rgba(0,0,0,.6),0 0 calc(.5*var(--u)) rgba(255,214,140,.5)}
+.ss-host.uranus{--bg:radial-gradient(circle at 34% 30%,#e0fdff,#7fd6e6 40%,#3796b4 75%,#0f4058)}
+.ss-host.uranus::after{content:"";position:absolute;left:50%;top:50%;width:38%;height:235%;translate:-50% -50%;rotate:10deg;border-radius:50%;border:1.5px solid rgba(190,235,250,.45)}
+.ss-host.neptune{--bg:radial-gradient(circle at 34% 30%,#b6d0ff,#4470ea 40%,#1c34b0 75%,#08104a),linear-gradient(transparent 40%,rgba(255,255,255,.08) 40% 46%,transparent 46%)}
+.ss-host.pluto{--bg:radial-gradient(circle at 55% 60%,#f2e2cc 0 25%,transparent 32%),radial-gradient(circle at 34% 30%,#e0c2a0,#a2724e 55%,#3e2618)}
+.ss-host.haumea{--bg:radial-gradient(circle at 34% 30%,#ffffff,#c8ccd4 50%,#5a5e68);scale:1.7 1}
+.ss-host.haumea span{scale:.59 1}
+.ss-host.makemake{--bg:radial-gradient(circle at 34% 30%,#f0b48c,#b4583a 55%,#4a1c10)}
+.ss-host.eris{--bg:radial-gradient(circle at 34% 30%,#ffffff,#d6d8de 50%,#6a6e78)}
+.ss-pl{position:absolute;translate:-50% -50%;min-width:44px;min-height:44px;padding:0;background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fff;cursor:pointer}
+.ss-pl .d{position:relative;width:calc(var(--s)*var(--u));min-width:12px;aspect-ratio:1;font-size:calc(var(--s)*.25*var(--u));transition:transform .2s,box-shadow .2s}
+.ss-pl span{position:absolute;top:calc(50% + max(6px,var(--s)*.5*var(--u)) + 3px);white-space:nowrap;font-family:var(--display);font-weight:700;font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 0 6px #000,0 0 2px #000}
+.ss-pl span b{color:var(--gold);margin-left:2px}
+.ss-pl:hover .d,.ss-pl:focus-visible .d{transform:scale(1.25)}
+/* the selected world: teal target brackets, like a scanner lock */
+.ss-pl[aria-pressed="true"] .d{box-shadow:inset -.3em -.35em .6em rgba(0,0,0,.6),0 0 12px rgba(0,229,212,.6)}
+.ss-pl[aria-pressed="true"] .d::after{content:"";position:absolute;inset:calc(-35% - 5px);--b:linear-gradient(var(--teal),var(--teal));
+  background:var(--b) 0 0/30% 2px,var(--b) 0 0/2px 30%,var(--b) 100% 0/30% 2px,var(--b) 100% 0/2px 30%,var(--b) 0 100%/30% 2px,var(--b) 0 100%/2px 30%,var(--b) 100% 100%/30% 2px,var(--b) 100% 100%/2px 30%;background-repeat:no-repeat}
+.ss-pl[aria-pressed="true"] span{color:var(--teal)}
+.ss-pl.here .d{animation:ssHere 2s ease-in-out infinite}
+@keyframes ssHere{50%{filter:drop-shadow(0 0 6px rgba(var(--gc),.9))}}
+.ss-pl.locked .d{filter:grayscale(.85) brightness(.55)}
+.ss-pl.locked span{color:var(--muted)}
+.ss-wrap{position:relative;margin:8px 0 4px}
+.ss-info{position:absolute;z-index:1;box-sizing:border-box;width:min(270px,100%);display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px;padding:12px;background:#22132f;border:1px solid rgba(var(--gc),.55);border-radius:16px;box-shadow:var(--glow),0 10px 30px rgba(0,0,0,.6)}
+.ss-info[hidden]{display:none}
+.ss-info::before{content:"";position:absolute;left:calc(var(--ax) - 7px);top:-8px;width:12px;height:12px;rotate:45deg;background:inherit;border:inherit;border-width:1px 0 0 1px;border-radius:2px 0 0 0}
+.ss-info.up::before{top:auto;bottom:-8px;border-width:0 1px 1px 0;border-radius:0 0 2px 0}
+.ss-info .d{flex:0 0 40px;height:40px;font-size:10px}
+.ss-info>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ss-info b{font-family:var(--display);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.ss-info small{color:var(--muted);font-size:.75rem;line-height:1.35}
+.ss-info .perk{color:var(--gold)}
+.ss-info .st{color:var(--teal);font-weight:700}
+.ss-info .st.lock{color:var(--muted)}
+.ss-info .b2{flex:1 1 100%;justify-content:center}
+/* #54: closer to the reference: hot loops on the Sun, rock haze, halos, leader lines, bigger outer labels, more stars */
+.ss-flare path{fill:none;stroke:#ffb347;stroke-linecap:round;opacity:.85}
+.ss-dust.h{stroke:rgba(230,210,190,.05);stroke-width:2.5;filter:blur(1px)}.ss-dust.k.h{stroke:rgba(200,215,240,.05);stroke-width:5}
+.ss-lead path{fill:none;stroke:rgba(var(--gc),.45);stroke-width:1;vector-effect:non-scaling-stroke}
+.ss-lab{position:absolute;translate:-50% -50%;font-style:normal;font-family:var(--display);font-weight:700;font-size:max(.6rem,calc(1.1*var(--u)));letter-spacing:.1em;text-transform:uppercase;color:rgba(225,232,250,.8);white-space:nowrap;pointer-events:none;text-shadow:0 0 4px #000}
+.ss-lab small,.ss-host span small{display:block;font-weight:400;font-size:.62em;letter-spacing:.06em;color:rgba(var(--gc),.75);text-transform:none}
+.ss-host span{font-size:max(.6rem,calc(1.05*var(--u)));text-align:center}
+.ss-host::before,.ss-pl .d::before{content:"";position:absolute;inset:-30%;border-radius:50%;border:1px solid rgba(160,200,255,.16);box-shadow:0 0 calc(.8*var(--u)) rgba(120,170,255,.12),inset 0 0 calc(.6*var(--u)) rgba(120,170,255,.08);pointer-events:none}
+.ss-host.saturn::before{inset:-22% -70%}
+.ss-host.jupiter{--bg:radial-gradient(circle at 34% 30%,rgba(255,250,235,.35),transparent 45%),radial-gradient(ellipse 13% 7% at 64% 66%,#c25a3c 0 55%,#d89a70 75%,transparent),
+  radial-gradient(ellipse 9% 4% at 30% 44%,rgba(255,250,240,.7),transparent),radial-gradient(ellipse 7% 3% at 72% 34%,rgba(255,250,240,.55),transparent),radial-gradient(ellipse 20% 4% at 48% 58%,rgba(150,90,55,.5),transparent),
+  linear-gradient(180deg,#e9d6b8 0 9%,#c08a5e 9% 15%,#efe0c6 15% 24%,#a96e48 24% 30%,#e8d2ae 30% 40%,#f3e6d0 40% 50%,#b47c52 50% 56%,#e6cca4 56% 66%,#a46a44 66% 72%,#dcc09a 72% 84%,#b88a64 84% 100%)}
+.ss-host.earth{--bg:radial-gradient(ellipse 30% 8% at 40% 30%,rgba(255,255,255,.75),transparent),radial-gradient(ellipse 26% 7% at 62% 72%,rgba(255,255,255,.6),transparent),radial-gradient(circle at 62% 38%,#3e9a4a 0 11%,transparent 13%),radial-gradient(ellipse 18% 12% at 34% 62%,#4fa856 0 60%,transparent),radial-gradient(circle at 50% 12%,#fff 0 9%,transparent 12%),radial-gradient(circle at 32% 30%,#a6dcff,#2477d8 50%,#062a68)}
+.ss-map{background:radial-gradient(40% 60% at 62% 30%,rgba(120,60,170,.2),transparent 70%),radial-gradient(35% 50% at 85% 80%,rgba(40,90,170,.18),transparent 70%),radial-gradient(30% 40% at 30% 85%,rgba(170,50,120,.13),transparent 70%),
+  radial-gradient(25% 35% at 72% 12%,rgba(90,70,200,.14),transparent 70%),radial-gradient(18% 30% at 50% 70%,rgba(200,120,180,.08),transparent 70%),#05040b}
+.ss-hud{background:radial-gradient(1.5px 1.5px at 30% 40%,#ffd6a0,transparent),radial-gradient(2px 2px at 70% 20%,#a8c8ff,transparent),radial-gradient(1.5px 1.5px at 55% 75%,#fff,transparent),
+  linear-gradient(rgba(var(--gc),.35) 1px,transparent 1px) 0 0/100% 20%,linear-gradient(90deg,rgba(var(--gc),.35) 1px,transparent 1px) 0 0/12.5% 100%}
+@media (prefers-reduced-motion:reduce){.ss-pl.here .d{animation:none}.ss-pl .d{transition:none}}
+.world[disabled] .disc{filter:grayscale(.8) brightness(.6)}
+#intro .world em{display:none}#intro .world.here{border-color:var(--line);box-shadow:var(--glow)}
+
+/* iPhone: a dark fade under the status bar so the clock and battery stay readable over bright ground */
+#top::before{content:"";position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 36px);background:linear-gradient(rgba(18,9,26,.8),rgba(18,9,26,0));pointer-events:none;z-index:-1}
+/* no iOS copy/save menu on a long press */
+body{-webkit-touch-callout:none}
+
+/* with a mouse the wheel cannot scroll a sideways row, so the build cards wrap into a grid there; phones keep the swipe row */
+@media (hover:hover) and (pointer:fine){
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));overflow-x:visible;scroll-snap-type:none;touch-action:pan-y}
+}
+/* the Solar System is its own screen, not a sheet over the colony */
+#sheet.space{top:0;max-height:none;z-index:5;border-radius:0;border-top:0;padding-top:calc(env(safe-area-inset-top,0px) + 14px);
+  background:radial-gradient(120% 70% at 0% 40%,#3a1d4a 0%,#120a1e 55%,#07040c 100%)}
+#sheet.space .ss-wrap{max-width:min(100%,calc((100dvh - 130px)*100/44));margin-inline:auto}
+#sheet.space .ss-wrap.tall{max-width:min(100%,calc((100dvh - 130px)*.44))}
+.tall .ss-map{--u:calc(100cqw/44);aspect-ratio:44/100}
+body:has(#sheet.space) #talk{display:none}
