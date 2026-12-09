@@ -11,7 +11,7 @@ import { $, SAVER_KEY, centerOn, closeSheet, fmt, fmtT, sheet, toast } from '../
 import { WORLD, dayInfo, defaultAv, hq, save } from '../game/colony';
 import { goWorld } from '../art/kit';
 import { setEdit } from '../game/placing';
-import { avatarSVG, updAvatarBtn } from './avatar';
+import { avatarSVG, okAv, updAvatarBtn } from './avatar';
 import { bustSVG } from './cast';
 import { closeDress, openDress, openLog } from './dressing';
 import { openBattle, openBuild, openContest, openGoal, openInfo, openResearch, sheetSig } from './sheets';
@@ -49,7 +49,7 @@ function openMenu(){
     if(navigator.clipboard)navigator.clipboard.writeText(code).then(()=>toast('Save code copied'),show);else show()};
   $('impB').onclick=()=>{$('impBox').hidden=false;$('impGo').hidden=false;$('impT').value='';$('impT').focus()};
   let impArmed=false;$('impGo').onclick=()=>{
-    const r=Save.parseSave($('impT').value.trim(),defaultAv);if(!r){toast('That is not a Dustfall Colony save code');return}
+    const r=Save.parseSave($('impT').value.trim(),defaultAv,okAv);if(!r){toast('That is not a Dustfall Colony save code');return}
     if(!impArmed){impArmed=true;$('impGo').textContent='Tap again: this replaces your colony';return}
     app.S=r.S;save();location.reload()};
   $('logB').onclick=openLog;$('sysB').onclick=openWorlds;

@@ -9,6 +9,7 @@ import * as E from '../sim/economy';
 import * as K from '../sim/contest';
 import { app } from '../game/state';
 import { $, P, cam, closeSheet, fmt, fmtT, sheet, toast } from '../game/env';
+import { esc } from './esc';
 import { ICON, costHTML } from './icons';
 import { QUESTS, bCost, canPay, caps, fleetPower, has, hooks, hq, labB, labSpeed, launch, lootOf, maxHp, maxLvl, pay, repCost, save, sector, sparkle, techCount, techState, upCost } from '../game/colony';
 import { HQSTYLES, HSTYLES, PICS, hqStyle, pstyles, upTime } from '../art/buildings';
@@ -174,7 +175,7 @@ export function openBattle(){
     +(app.S.cool>0?`<p class="muted">Fleet is refuelling: ready in ${Math.ceil(app.S.cool)}s.</p>`:app.mission?`<p class="muted">Fleet is in flight…</p>`:'')
     :`<p class="muted">Build a Hangar to send your fleet out. It needs colony level 2.</p><button class="b2 gold" id="goHangar">${hq().lvl>=2?'Build a Hangar':'Upgrade the Command Center'}</button>`;
   const sk=hh?`<h4 class="sec">Skirmish</h4><div class="rivals">`+app.S.rivals.map((r,i)=>{const ch=chance(r.power);
-      return`<div class="rival"><span class="n">${r.name}</span><span class="odds">Power ${pw(r.power)} · win chance <b>${ch}%</b></span><span class="odds">Loot</span>${costHTML(lootOf(r.loot)).replace(/class="short"/g,'')}
+      return`<div class="rival"><span class="n">${esc(r.name)}</span><span class="odds">Power ${pw(r.power)} · win chance <b>${ch}%</b></span><span class="odds">Loot</span>${costHTML(lootOf(r.loot)).replace(/class="short"/g,'')}
       <button class="b2 gold" data-i="${i}" ${busy?'disabled':''}>Attack</button></div>`}).join('')+`</div>`:'';
   sheet.innerHTML=`<div class="sh-head"><h3>Battle</h3><button class="x" aria-label="Close">✕</button></div>${head}
     <h4 class="sec">Campaign · ${Math.min(st,SECT_N)} of ${SECT_N} sectors</h4><div class="pips">${pips}</div>${camp}${sk}`;
@@ -187,7 +188,7 @@ export function openBattle(){
 /* ---------- hacker contests: rules in src/sim/contest.ts ---------- */
 const CT_SYM=[['▲','#5dffb0','triangle'],['●','#ff4fd8','circle'],['■','#7ff7ff','square'],['◆','#ffc94a','diamond'],['★','#ff8a5c','star'],['✚','#b79bff','cross']];
 const ctCell=s=>s==null?'<span class="ct-c"></span>':`<span class="ct-c" style="color:${CT_SYM[s][1]}" role="img" aria-label="${CT_SYM[s][2]}">${CT_SYM[s][0]}︎</span>`;
-const ctRes=r=>`<div class="rival"><span class="n">${r.rival}</span><span class="odds">You <b>${r.score||'no crack'}</b> · rival <b>${r.rivalScore}</b> · ${r.win?'won':'lost'}</span></div>`;
+const ctRes=r=>`<div class="rival"><span class="n">${esc(r.rival)}</span><span class="odds">You <b>${r.score||'no crack'}</b> · rival <b>${r.rivalScore}</b> · ${r.win?'won':'lost'}</span></div>`;
 export function openContest(){
   app.sheetMode='contest';app.selected=null;let body;
   const x=app.S.contests,r=K.contestRival(app.S),fee=K.contestFee(r);
@@ -195,14 +196,14 @@ export function openContest(){
     const rows=Array.from({length:K.MAX_TRIES},(_,i)=>{const t=c.tries[i],g=t?t.code:i===cur?app.draft:[];
       const pips=t?`<span class="ct-pips" role="img" aria-label="${t.exact} exact, ${t.near} misplaced">${'<i class="x"></i>'.repeat(t.exact)}${'<i class="n"></i>'.repeat(t.near)}</span>`:'';
       return`<div class="ct-row${i===cur?' cur':''}">${Array.from({length:K.CODE_LEN},(_,j)=>ctCell(g[j])).join('')}${pips}</div>`}).join('');
-    body=`<p class="muted">Crack the code before ${c.rival} does: ${K.CODE_LEN} symbols, repeats allowed. Rival score <b>${c.rivalScore}</b>.</p>
+    body=`<p class="muted">Crack the code before ${esc(c.rival)} does: ${K.CODE_LEN} symbols, repeats allowed. Rival score <b>${c.rivalScore}</b>.</p>
     <div class="rcur"><div class="rtop"><span class="n">Trace</span><span class="tm" id="ctT">${fmtT(c.left)}</span></div><div class="rbar"><i id="ctBar" style="width:${(100*c.left/c.time).toFixed(1)}%"></i></div></div>
     <div class="ct-rows">${rows}</div><p class="muted"><span class="ct-pips"><i class="x"></i></span> right place · <span class="ct-pips"><i class="n"></i></span> wrong place</p>
     <div class="ct-keys">${CT_SYM.map((s,i)=>`<button data-sy="${i}" style="color:${s[1]}" aria-label="${s[2]}" ${app.draft.length>=K.CODE_LEN?'disabled':''}>${s[0]}︎</button>`).join('')}</div>
     <div class="btns"><button class="b2 ghost" id="ctBack" ${app.draft.length?'':'disabled'}>Delete</button><button class="b2 gold" id="ctSend" ${app.draft.length<K.CODE_LEN?'disabled':''}>Send code</button></div>`;
   }else{const lvl=K.hackerLvl(app.S),ready=lvl>0&&x.cool<=0;
     body=(lvl?`<p class="muted">Your hackers race a rival to crack a code. Level ${lvl} gives you ${fmtT(K.contestTime(lvl))} and ${K.MAX_TRIES} tries. Beat the rival's score to win the reward and hack your next fight: −10% enemy power.</p>`:`<p class="muted">The Hacker Center must be working to enter contests.</p>`)
-    +`<div class="rival camp"><span class="n">${r.name}</span><span class="odds">Rival score <b>${K.rivalScore(app.S,r)}</b></span><span class="odds">Reward</span>${costHTML(lootOf(r.loot)).replace(/class="short"/g,'')}
+    +`<div class="rival camp"><span class="n">${esc(r.name)}</span><span class="odds">Rival score <b>${K.rivalScore(app.S,r)}</b></span><span class="odds">Reward</span>${costHTML(lootOf(r.loot)).replace(/class="short"/g,'')}
       <button class="b2 gold" id="ctGo" ${ready&&canPay(fee)?'':'disabled'}>${x.cool>0?'Next contest in '+fmtT(x.cool):'Enter'} ${costHTML(fee)}</button>${app.S.res.credit>0||Bk.bankLvl(app.S)?`<button class="b2" id="ctGoC" ${ready&&canPay(K.contestCreditFee(r))?'':'disabled'}>Enter ${costHTML(K.contestCreditFee(r))}</button>`:''}</div>`
     +(x.last?`<h4 class="sec">Last contest</h4>${ctRes(x.last)}`:'')
     +`<h4 class="sec">Leaderboard · ${x.wins} win${x.wins===1?'':'s'} in ${x.n}</h4>`

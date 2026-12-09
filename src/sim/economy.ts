@@ -146,7 +146,7 @@ export function rates(S: State, tiles: Tiles, st: Stats): Resources {
     let k = b.lvl * (b.type === 'hq' ? 1 : st.fe * st.fw * st.boost);
     if (d.rock && tiles[b.gx][b.gy].t === 'rock') k *= 2;
     k *= techMul(S, b.type) * (b.type !== 'hq' && tech(S, 'auto') ? 1.2 : 1);
-    if (d.use) { if (S.res.water < 1) k = 0; for (const r of keys(d.use)) rate[r] -= d.use[r]! * k / st.boost; }
+    if (d.use) { if (keys(d.use).some(r => S.res[r] < 1)) k = 0; for (const r of keys(d.use)) rate[r] -= d.use[r]! * k / st.boost; }
     for (const r of keys(d.prod)) rate[r] += d.prod[r]! * k * (RULES.prod[r] ?? 1);
   }
   const u = (tech(S, 'recycle') ? .03 : .05) * (tech(S, 'terra') ? .75 : 1);

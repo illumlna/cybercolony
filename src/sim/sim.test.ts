@@ -251,6 +251,25 @@ describe('levels 11 to 20', () => {
     expect(rates(S, tiles, stats(S)).food).toBeLessThan(food);
   });
 
+  it('stops a building when what it uses runs out, not just water (Spaceport uses food)', () => {
+    const { S, tiles } = game();
+    for (let L = 2; L <= 16; L++) S.b[0].lvl = L;
+    const port = addB(S, tiles, 'spaceport', 3, 1, 1, true);
+    addB(S, tiles, 'solar', 1, 1, 30, true); // plenty of power
+    const portMetal = () => { const with_ = rates(S, tiles, stats(S)).metal; port.state = 'damaged'; const without = rates(S, tiles, stats(S)).metal; port.state = 'active'; return with_ - without; };
+    S.pop = 100;
+    S.res.food = 500; S.res.water = 0;
+    expect(portMetal()).toBeGreaterThan(0); // no water: the Spaceport doesn't need any
+    S.res.food = 0; S.res.water = 500;
+    expect(portMetal()).toBe(0); // no food: it stops
+    expect(rates(S, tiles, stats(S)).food).toBeCloseTo(-S.pop * .05); // and eats nothing more
+    // the Greenhouse still stops without water
+    const gh = addB(S, tiles, 'greenhouse', 6, 1, 1, true);
+    S.res.water = 0;
+    const food = rates(S, tiles, stats(S)).food; gh.state = 'damaged';
+    expect(rates(S, tiles, stats(S)).food).toBeCloseTo(food);
+  });
+
   it('gates research tiers 6 and 7 behind lab levels 11 and 14', () => {
     expect(TECH.length).toBe(29);
     expect(TECH.filter(t => t.tier >= 6).length).toBe(8);
@@ -417,6 +436,71 @@ describe('save', () => {
     expect(b.state).toBe('active');
     expect([S.raidOn, S.raidT]).toEqual([false, 90]);
     expect(applyOffline(S, 20, h)).toBeNull();
+  });
+
+  it('counts time away toward upgrades that are still running', () => {
+    const { S, tiles, h } = game();
+    const done = addB(S, tiles, 'solar', 5, 5, 1, true), running = addB(S, tiles, 'solar', 7, 5, 1, true);
+    done.upg = 600; running.upg = 5 * 3600;
+    applyOffline(S, 3600, h);
+    expect([done.lvl, done.upg]).toEqual([2, 0]);
+    expect([running.lvl, running.upg]).toEqual([1, 4 * 3600]);
+    applyOffline(S, 10 * 3600, h); // capped at 4 hours, which is exactly what is left
+    expect([running.lvl, running.upg]).toEqual([2, 0]);
+  });
+
+  it('refuses save codes whose colony is broken', () => {
+    const code = (f: (d: any) => void) => { const d = JSON.parse(JSON.stringify(game().S)); f(d); return JSON.stringify(d); };
+    const bad: [string, (d: any) => void][] = [
+      ['no buildings', d => { d.b = []; }],
+      ['no Command Center', d => { d.b = d.b.filter((b: any) => b.type !== 'hq'); }],
+      ['two Command Centers', d => { d.b.push({ ...d.b[0], id: 99 }); }],
+      ['unknown building', d => { d.b[1].type = 'castle'; }],
+      ['inherited property as building', d => { d.b[1].type = 'toString'; }],
+      ['building off the map', d => { d.b[1].gx = N; }],
+      ['fractional position', d => { d.b[1].gy = 3.5; }],
+      ['level out of range', d => { d.b[1].lvl = MAXL + 1; }],
+      ['unknown building state', d => { d.b[1].state = 'gone'; }],
+      ['hp as text', d => { d.b[1].hp = '100'; }],
+      ['no seed', d => { delete d.seed; }],
+      ['no resources', d => { delete d.res; }],
+      ['resource as text', d => { d.res.metal = '9e99'; }],
+      ['credits as null object', d => { d.res.credit = {}; }],
+      ['population as text', d => { d.pop = 'lots'; }],
+      ['campaign past the end', d => { d.stage = SECT_N + 1; }],
+      ['cleared tile off the map', d => { d.cleared.push(N * N); }],
+    ];
+    for (const [why, f] of bad) expect(parseSave(code(f), () => ({})), why).toBeNull();
+    expect(parseSave('[1,2]', () => ({}))).toBeNull();
+    expect(parseSave('{"v":2}', () => ({}))).toBeNull();
+    expect(parseSave('{"v":2,"b":[],"res":{},"cleared":[],"seed":1}', () => ({}))).toBeNull();
+  });
+
+  it('replaces broken parts of a save that have a safe default', () => {
+    const { S } = game();
+    const d = JSON.parse(JSON.stringify(S));
+    d.rivals = [{ name: 1, power: 'x', loot: {} }];
+    d.contests = { cool: 0, n: 0, wins: 0, hacked: false, last: null, board: [{ rival: {}, score: 1 }] };
+    d.bank = { saved: -5 }; d.rs = { id: 'nope', left: 1, total: 1 }; d.tech = 'all'; delete d.rate; d.raidOn = 'yes';
+    d.av = { g: 'x' }; d.nid = 1; delete d.b[1].ang; delete d.b[1].cd;
+    const r = parseSave(JSON.stringify(d), () => ({ g: 'f', face: 0 }), av => (av as any).g === 'f')!;
+    expect(r).not.toBeNull();
+    expect(r.S.rivals).toHaveLength(3);
+    expect(r.S.rivals.every(x => typeof x.name === 'string' && x.power > 0)).toBe(true);
+    expect(r.S.contests.board).toEqual([]);
+    expect(r.S).toMatchObject({ bank: { saved: 0 }, rs: null, tech: {}, rate: { metal: 0, water: 0, food: 0, crystal: 0 }, raidOn: false, av: { g: 'f', face: 0 } });
+    expect(r.S.nid).toBeGreaterThan(Math.max(...r.S.b.map(b => b.id)));
+    expect(r.S.b[1]).toMatchObject({ ang: 0, cd: 0 });
+    // a save with no rate recorded can come back from time away without crashing
+    expect(applyOffline(r.S, 3600, game().h)).toEqual([]);
+  });
+
+  it('keeps names from a save code as plain strings', () => {
+    const { S } = game();
+    const d = JSON.parse(JSON.stringify(S));
+    d.rivals[0].name = '<img src=x onerror=alert(1)>';
+    // the save stays loadable; the UI escapes names before showing them (src/ui/esc.ts)
+    expect(parseSave(JSON.stringify(d), () => ({}))!.S.rivals[0].name).toBe('<img src=x onerror=alert(1)>');
   });
 });
 
