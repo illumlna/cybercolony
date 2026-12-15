@@ -5,6 +5,7 @@ import { app } from '../game/state';
 import { FLOOR, HH, HW, P, clamp, rng } from '../game/env';
 import { caps, dayInfo, stormLeft, tech } from '../game/colony';
 import hqUrl from '../assets/buildings/hq.webp';
+import hq2Url from '../assets/buildings/hq2.webp';
 import hackerUrl from '../assets/buildings/hacker.webp';
 import drillUrl from '../assets/buildings/drill.webp';
 import mineUrl from '../assets/buildings/mine.webp';
@@ -394,14 +395,15 @@ export const PICS={hq:pic(hqUrl,128/868,433,893.5,.5/.605),hacker:at(hackerUrl,6
   terraform:pic(terraformUrl,136/960,480,410,.5/.6),ring:pic(ringUrl,133/960,480,452),reactor:at(reactorUrl,960,968,2),
   elevator:at(elevatorUrl,960,1048,2),gate:at(gateUrl,960,709,2),mirror:at(mirrorUrl,960,742,2)};
 /* more painted designs to switch to: style 'alt1', 'alt2', ... */
-export const ALTS={drill:[at(drill2Url,640,454)],elevator:[at(elevator2Url,960,910,2)],hacker:[at(hacker2Url,640,625)],spaceport:[at(spaceport2Url,960,721,2)],ring:[at(ring2Url,960,965,2),at(ring3Url,960,705,2)],mine:[at(mine2Url,640,666)],shieldgen:[pic(shieldgen2Url,68/640,318,396,.5/.55)]};
+/* the first Helix Tower (hq 'alt1') is seen steep too (slope .575); its octagon base is centred at 432, 960 and its sides, extended, meet 500 px out */
+export const ALTS={hq:[pic(hq2Url,62/500,432,960,.5/.575)],drill:[at(drill2Url,640,454)],elevator:[at(elevator2Url,960,910,2)],hacker:[at(hacker2Url,640,625)],spaceport:[at(spaceport2Url,960,721,2)],ring:[at(ring2Url,960,965,2),at(ring3Url,960,705,2)],mine:[at(mine2Url,640,666)],shieldgen:[pic(shieldgen2Url,68/640,318,396,.5/.55)]};
 /* every painted building can still be switched back to its canvas drawing: style 'classic' (the HQ picks among its designs) */
 export const pstyles=type=>[{id:'painted',n:'New'},...(ALTS[type]||[]).map((_,i)=>({id:'alt'+(i+1),n:'New '+(i+2)})),...(type==='gate'?[]:[{id:'classic',n:'Classic'}])]; // the Star Gate has no canvas drawing
 /* habitats pick among HSTYLES: the picture is the 'painted' one, their default */
-export const picOf=b=>(b.type==='hq'?hqStyle(b)!=='helix':b.type==='habitat'?(b.style||'painted')!=='painted':b.style==='classic')?null:(b.style||'').startsWith('alt')&&ALTS[b.type]?.[b.style.slice(3)-1]||PICS[b.type];
+export const picOf=b=>(b.type==='hq'?!['helix','alt1'].includes(hqStyle(b)):b.type==='habitat'?(b.style||'painted')!=='painted':b.style==='classic')?null:(b.style||'').startsWith('alt')&&ALTS[b.type]?.[b.style.slice(3)-1]||PICS[b.type];
 /* draws the building's picture; false when it has none */
 function drawPic(b,cx,cy){const p=picOf(b);if(!p)return false;if(p.img.complete){const[px,py]=P(cx,cy);app.ctx.drawImage(p.img,px-p.ax*p.k,py-p.ay*p.k*p.sy,p.img.naturalWidth*p.k,p.img.naturalHeight*p.k*p.sy)}return true}
-export const HQSTYLES=[{id:'helix',n:'Helix Tower'},{id:'spire',n:'Twisted Spire'},{id:'villa',n:'Villa Tower'},{id:'glass',n:'Glass Tower'}];
+export const HQSTYLES=[{id:'helix',n:'Helix Tower'},{id:'alt1',n:'Helix Tower 2'},{id:'spire',n:'Twisted Spire'},{id:'villa',n:'Villa Tower'},{id:'glass',n:'Glass Tower'}];
 export const hqStyle=b=>b.style||'helix';
 app.thumbMode=false;
 export function hqDims(L){const H=58+Math.min(L,8)*9,zt=1.7+H;return{H,tf:0,zt,z3:zt,top:zt}}
@@ -507,7 +509,11 @@ function drawBuildingInner(b,t){
   if(b.state==='building'){drawScaffold(b);return}
   const night=false,joins=b.type==='habitat'||(b.type==='greenhouse'&&L>=5);
   if(joins)corridors(b,false,.3);
-  const drawn=drawPic(b,cx,cy);
+  // the first Helix Tower has no square slab of its own: it stands on the Glass Tower's and ends at its tiles' front edges (its ramps reach further)
+  const onPad=b.type==='hq'&&b.style==='alt1';
+  if(onPad){pad(x0+.05,y0+.05,x1-.05,y1-.05);const l=P(x0,y1),f=P(x1,y1),r=P(x1,y0);
+    app.ctx.save();app.ctx.beginPath();app.ctx.moveTo(l[0],l[1]);app.ctx.lineTo(f[0],f[1]);app.ctx.lineTo(r[0],r[1]);app.ctx.lineTo(r[0],r[1]-1e3);app.ctx.lineTo(l[0],l[1]-1e3);app.ctx.clip()}
+  const drawn=drawPic(b,cx,cy);if(onPad)app.ctx.restore();
   if(!drawn)switch(b.type){
   case'hq':{
     {const st=hqStyle(b);if(st==='villa'){hqVilla(b,t);break}if(st==='glass'){hqGlass(b,t);break}}
