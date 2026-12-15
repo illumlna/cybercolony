@@ -382,12 +382,11 @@ function hqVilla(b,t){const s=2,x0=b.gx,y0=b.gy,x1=x0+2,y1=y0+2,cx=x0+1,cy=y0+1,
 const pic=(src,k,ax,ay,sy=1)=>{const img=new Image();img.src=src;return{img,k,ax,ay,sy}};
 /* a cut-out picture w x h whose platform fills its width: the platform's front corner is the bottom edge */
 const at=(src,w,h,size=1)=>pic(src,68*size/w,w/2,h-w/4);
-/* the Helix Tower: its painted ground is seen steeper than the game's (edges slope .575, not .5), so it is squashed by .87 to lie
-   flat like the streets; its octagon base (centred at 432, 960; its sides, extended, meet 500 px out) then sits inside its slab
-   like the Glass Tower's podium */
+/* the Helix Tower: its slab is 868 px across, centred at 433, 893.5, and seen steep (edges slope .605), so it is squashed to lie
+   flat like the streets; it ends exactly at its tiles' edges (128 px before HQK) */
 /* the Habitat (#103): its slab is 644 px across, centred at 319, 442, and seen a little steep (edges slope .563), so squashed too */
 /* the Shield Generator and the Terraformer (#106, #107) are seen a little steep too (slopes .55-.6): squashed the same way */
-export const PICS={hq:pic(hqUrl,62/500,432,960,.5/.575),hacker:at(hackerUrl,640,495),drill:at(drillUrl,640,461),mine:pic(mineUrl,68/640,320,489),
+export const PICS={hq:pic(hqUrl,128/868,433,893.5,.5/.605),hacker:at(hackerUrl,640,495),drill:at(drillUrl,640,461),mine:pic(mineUrl,68/640,320,489),
   hangar:pic(hangarUrl,136/910,456,306.5,.5/.516),spaceport:at(spaceportUrl,960,721,2),
   extractor:at(extractorUrl,640,559),lab:at(labUrl,640,575),habitat:pic(habitatUrl,68/644,319,442,.5/.563),greenhouse:pic(greenhouseUrl,68/640,320,181),
   bank:at(bankUrl,640,647),shieldgen:pic(shieldgenUrl,68/640,323,425,.5/.56),solar:pic(solarUrl,68/640,320,450),fashion:at(fashionUrl,640,495),
@@ -508,11 +507,7 @@ function drawBuildingInner(b,t){
   if(b.state==='building'){drawScaffold(b);return}
   const night=false,joins=b.type==='habitat'||(b.type==='greenhouse'&&L>=5);
   if(joins)corridors(b,false,.3);
-  // the painted Helix Tower stands on the Glass Tower's slab and, like it, ends at its tiles' front edges (its ramps reach further)
-  const hqPic=b.type==='hq'&&picOf(b);
-  if(hqPic){pad(x0+.05,y0+.05,x1-.05,y1-.05);const l=P(x0,y1),f=P(x1,y1),r=P(x1,y0);
-    app.ctx.save();app.ctx.beginPath();app.ctx.moveTo(l[0],l[1]);app.ctx.lineTo(f[0],f[1]);app.ctx.lineTo(r[0],r[1]);app.ctx.lineTo(r[0],r[1]-1e3);app.ctx.lineTo(l[0],l[1]-1e3);app.ctx.clip()}
-  const drawn=drawPic(b,cx,cy);if(hqPic)app.ctx.restore();
+  const drawn=drawPic(b,cx,cy);
   if(!drawn)switch(b.type){
   case'hq':{
     {const st=hqStyle(b);if(st==='villa'){hqVilla(b,t);break}if(st==='glass'){hqGlass(b,t);break}}
