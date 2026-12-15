@@ -390,7 +390,7 @@ const at=(src,w,h,size=1)=>pic(src,68*size/w,w/2,h-w/4);
 export const PICS={hq:pic(hqUrl,128/868,433,893.5,.5/.605),hacker:at(hackerUrl,640,495),drill:at(drillUrl,640,461),mine:pic(mineUrl,68/640,320,489),
   hangar:pic(hangarUrl,136/1156,576,432,.5/.5485),spaceport:at(spaceportUrl,960,721,2),
   extractor:at(extractorUrl,640,559),lab:at(labUrl,640,575),habitat:pic(habitatUrl,68/644,319,442,.5/.563),greenhouse:pic(greenhouseUrl,68/640,320,181),
-  bank:at(bankUrl,640,647),shieldgen:pic(shieldgenUrl,68/640,323,425,.5/.56),solar:pic(solarUrl,68/640,320,450),fashion:at(fashionUrl,640,495),
+  bank:at(bankUrl,640,647),shieldgen:pic(shieldgenUrl,68/640,323,425,.5/.56),solar:pic(solarUrl,68/642,320,306.7,.5/.5485),fashion:at(fashionUrl,640,495),
   turret:pic(turretUrl,68/640,320,387),storage:pic(storageUrl,68/640,320,315),railgun:at(railgunUrl,640,682),missile:at(missileUrl,640,674),
   terraform:pic(terraformUrl,136/960,480,410,.5/.6),ring:pic(ringUrl,133/960,480,452),reactor:at(reactorUrl,960,968,2),
   elevator:at(elevatorUrl,960,1048,2),gate:at(gateUrl,960,709,2),mirror:at(mirrorUrl,960,742,2)};
