@@ -1,6 +1,6 @@
 # cybercolony
 
-Dustfall Colony: an isometric colony sim on the Moon, Mars and further worlds, built as an iPhone-first web app (PWA).
+Cyber Colony: an isometric colony sim on the Moon, Mars and further worlds, built as an iPhone-first web app (PWA).
 
 ```sh
 npm install

@@ -1,7 +1,7 @@
 // Offline support: pages are network-first (so updates arrive), everything else same-origin is
 // cache-first (Vite file names are content-hashed, so a cached asset never goes stale).
 // ponytail: the Google Fonts stylesheet is cross-origin and not cached; offline falls back to system fonts.
-const CACHE = 'dustfall-v2';
+const CACHE = 'cybercolony-v3';
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './manifest.webmanifest'])));

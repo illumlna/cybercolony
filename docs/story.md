@@ -1,4 +1,4 @@
-# Dustfall Colony: story outline
+# Cyber Colony: story outline
 
 The game is split into chapters tied to colony levels. Characters speak in short dialogues at key
 moments, and each goal says why it matters. Chapter 1 is in the game (`src/sim/story.ts` for the
