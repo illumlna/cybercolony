@@ -468,10 +468,11 @@ function organicTower(cx,cy,z0,H,sc,seed,t,lit){
   return S;
 }
 /* corridors: habitats and greenhouses side by side join up, each drawing its half of the tube */
-const LINK={habitat:1,greenhouse:1},DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
+const LINK={habitat:1,greenhouse:1},joinsUp=b=>LINK[b.type]&&!(b.type==='greenhouse'&&picOf(b)), // the painted greenhouse's raised slab would cut the tubes off
+  DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
 /** which sides (east, south, west, north) have a joined neighbour, as '0101'; part of the bake key */
-export function links(b){if(!LINK[b.type]||!app.S||b.state==='building')return'';
-  return DIRS.map(([dx,dy])=>app.S.b.some(o=>o!==b&&LINK[o.type]&&o.state!=='building'&&o.gx===b.gx+dx&&o.gy===b.gy+dy)?1:0).join('')}
+export function links(b){if(!joinsUp(b)||!app.S||b.state==='building')return'';
+  return DIRS.map(([dx,dy])=>app.S.b.some(o=>o!==b&&joinsUp(o)&&o.state!=='building'&&o.gx===b.gx+dx&&o.gy===b.gy+dy)?1:0).join('')}
 function hull(pts){pts=pts.slice().sort((p,q)=>p[0]-q[0]||p[1]-q[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
   const half=list=>{const h=[];for(const p of list){while(h.length>=2&&cr(h[h.length-2],h[h.length-1],p)<=0)h.pop();h.push(p)}h.pop();return h};
   return half(pts).concat(half(pts.slice().reverse()))}
