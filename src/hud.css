@@ -193,4 +193,4 @@ body{-webkit-touch-callout:none}
 .tall .ss-map{--u:calc(100cqw/44);aspect-ratio:44/100}
 body:has(#sheet.space) #talk{display:none}
 #fitP{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;width:min(96vw,520px);padding:10px;border-radius:14px;background:linear-gradient(180deg,rgba(40,24,56,.97),rgba(20,11,30,.97));border:1px solid var(--line);box-shadow:var(--glow)}
-#fitP .btns{margin-top:6px}#fitP textarea{width:100%;margin-top:6px}
+#fitP .btns{margin-top:6px}#fitP textarea{width:100%;margin-top:6px;font-size:16px;-webkit-user-select:text;user-select:text}

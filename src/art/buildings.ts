@@ -412,6 +412,7 @@ const drawn=st=>!st.startsWith('alt');
 export const basePic=b=>(b.type==='hq'?hqStyle(b)!=='helix'&&drawn(hqStyle(b)):b.type==='habitat'?(b.style||'painted')!=='painted'&&drawn(b.style):b.style==='classic')?null:(b.style||'').startsWith('alt')&&ALTS[b.type]?.[b.style.slice(3)-1]||PICS[b.type];
 // picOf also applies the owner's fit for that design (see fit.ts)
 export const designId=b=>b.type==='hq'?hqStyle(b):b.style||'painted';
+export const fitSig=b=>{const f=fits[fitKey(b.type,designId(b))];return f?f.k+','+f.ax+','+f.ay+','+f.sy:''}; // so only buildings of the fitted design redraw
 export const picOf=b=>{const p=basePic(b),f=p&&fits[fitKey(b.type,designId(b))];return f?{...p,...f}:p};
 /* draws the building's picture; false when it has none */
 function drawPic(b,cx,cy){const p=picOf(b);if(!p)return false;if(p.img.complete){const[px,py]=P(cx,cy);app.ctx.drawImage(p.img,px-p.ax*p.k,py-p.ay*p.k*p.sy,p.img.naturalWidth*p.k,p.img.naturalHeight*p.k*p.sy)}return true}
