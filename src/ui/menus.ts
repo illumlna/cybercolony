@@ -7,7 +7,7 @@ import * as Save from '../sim/save';
 import * as W from '../sim/worlds';
 import * as Cargo from '../sim/cargo';
 import { app } from '../game/state';
-import { $, SAVER_KEY, centerOn, closeSheet, fmt, fmtT, sheet, toast } from '../game/env';
+import { $, GRID_KEY, SAVER_KEY, centerOn, closeSheet, fmt, fmtT, sheet, toast } from '../game/env';
 import { WORLD, dayInfo, defaultAv, hq, save } from '../game/colony';
 import { goWorld } from '../art/kit';
 import { setEdit } from '../game/placing';
@@ -37,7 +37,7 @@ function openMenu(){
   sheet.innerHTML=`<div class="sh-head"><h3>Colony</h3><button class="x" aria-label="Close">✕</button></div>
   <p class="muted">${RANKS[hq().lvl-1]} (colony level ${hq().lvl} of ${MAXL}) · Sol ${dayInfo().sol} · sectors conquered ${app.S.stage||0} of ${SECT_N} · raids beaten ${app.S.raids} · battles won ${app.S.wins}. Your colony saves on this device.</p>
   <div class="btns"><button class="b2 gold" id="sysB">Solar System</button><button class="b2 ghost" id="logB">Story log</button><button class="b2 ghost" id="homeB">Center on base</button><button class="b2 red" id="resetB">Start a new colony</button></div>
-  <div class="btns"><button class="b2 ghost" id="saverB" aria-pressed="${app.saver}">Battery saver: ${app.saver?'on':'off'}</button><button class="b2 ghost" id="muteB" aria-pressed="${isMuted()}">Sound: ${isMuted()?'off':'on'}</button></div>
+  <div class="btns"><button class="b2 ghost" id="saverB" aria-pressed="${app.saver}">Battery saver: ${app.saver?'on':'off'}</button><button class="b2 ghost" id="muteB" aria-pressed="${isMuted()}">Sound: ${isMuted()?'off':'on'}</button><button class="b2 ghost" id="gridB" aria-pressed="${app.gridOn}">Grid: ${app.gridOn?'on':'off'}</button></div>
   <p class="muted">Battery saver keeps the game at 30 frames a second and turns off dust devils, smoke and sparks.</p>
   <p class="muted">Moving to another browser, or to the home-screen app (it has its own storage on iPhone)? Copy your save code here and load it there.</p>
   <div class="btns"><button class="b2 ghost" id="expB">Copy save code</button><button class="b2 ghost" id="impB">Load a save code</button></div>
@@ -55,6 +55,8 @@ function openMenu(){
   $('logB').onclick=openLog;$('sysB').onclick=openWorlds;
   $('homeB').onclick=()=>{centerOn(N/2,N/2);closeSheet()};
   $('muteB').onclick=e=>{setMuted(!isMuted());e.currentTarget.textContent='Sound: '+(isMuted()?'off':'on');e.currentTarget.setAttribute('aria-pressed',isMuted())};
+  $('gridB').onclick=e=>{app.gridOn=!app.gridOn;try{localStorage.setItem(GRID_KEY,app.gridOn?'1':'0')}catch(x){}
+    e.currentTarget.textContent='Grid: '+(app.gridOn?'on':'off');e.currentTarget.setAttribute('aria-pressed',app.gridOn)};
   $('saverB').onclick=e=>{app.saver=!app.saver;try{localStorage.setItem(SAVER_KEY,app.saver?'1':'0')}catch(x){}
     e.currentTarget.textContent='Battery saver: '+(app.saver?'on':'off');e.currentTarget.setAttribute('aria-pressed',app.saver)};
   let armed=false;$('resetB').onclick=()=>{if(!armed){armed=true;$('resetB').textContent='Tap again: this erases your colony';return}

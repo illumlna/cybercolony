@@ -6,7 +6,7 @@ import { app } from '../game/state';
 import { HH, HW, P, cam, clamp } from '../game/env';
 import { WORLD, area, dayInfo, maxHp, occAt, stormLeft } from '../game/colony';
 import { TEAL, TH, blackout, hex, poly } from '../art/kit';
-import { HQSTYLES, PICS, picOf, pstyles, HSTYLES, drawBuilding, drawShadow, links, upTime } from '../art/buildings';
+import { HQSTYLES, PICS, picOf, fitSig, pstyles, HSTYLES, drawBuilding, drawShadow, links, upTime } from '../art/buildings';
 import { PEOPLE, PH, buildPaths, crystalDeposit, drawPerson, drawRoad, roadTiles, roadsReady, depthB, drawAstronaut, drawBoulder, drawLamp, drawPaths, MOONISO, MT } from '../art/ground';
 import { collectLights, drawDrone, drawRover, drawShip, missionPos, roverFrame } from '../art/units';
 
@@ -39,7 +39,7 @@ function spr(key,x,y,depth,o){const b=BOX.get(key),s=(o&&o.s)||1,k=tx(key),X=x+b
 const stateClass=b=>b.state==='building'||b.state==='repair'?'b':b.upg>0?'u':b.state==='damaged'?'d':'a';
 /* the drawn extent of a building look, measured once from its pixels */
 function shapeOf(b,t){
-  const k=b.type+'|'+b.lvl+'|'+(b.style||'')+(picOf(b)?.img.complete?'+':'')+'|'+stateClass(b)+'|'+links(b);let m=SHAPES.get(k);if(m)return m;
+  const k=b.type+'|'+b.lvl+'|'+(b.style||'')+(picOf(b)?.img.complete?'+':'')+'|'+stateClass(b)+'|'+links(b)+'|'+fitSig(b);let m=SHAPES.get(k);if(m)return m;
   const s=DEF[b.type].size,o=P(b.gx,b.gy),x0=Math.floor(P(b.gx,b.gy+s)[0]-140),x1=Math.ceil(P(b.gx+s,b.gy)[0]+140),y0=Math.floor(o[1]-560),y1=Math.ceil(P(b.gx+s,b.gy+s)[1]+80);
   const c=document.createElement('canvas');c.width=x1-x0;c.height=y1-y0;const cx=c.getContext('2d',{willReadFrequently:true});cx.setTransform(1,0,0,1,-x0,-y0);
   const main=app.ctx;app.ctx=cx;
@@ -52,7 +52,7 @@ function shapeOf(b,t){
   SHAPES.set(k,m);return m;
 }
 function bSig(b){const g=DEF[b.type].gun;
-  return[b.type,b.gx,b.gy,b.lvl,b.style||'',!!picOf(b)?.img.complete,links(b),b.state,b.state==='building'||b.state==='repair'?Math.round(b.prog*12):0,b.upg>0,
+  return[fitSig(b),b.type,b.gx,b.gy,b.lvl,b.style||'',!!picOf(b)?.img.complete,links(b),b.state,b.state==='building'||b.state==='repair'?Math.round(b.prog*12):0,b.upg>0,
     g?Math.round((b.ang||0)/(TAU/48)):0,!!app.mission,b.type==='missile'&&(b.cd<DEF.missile.gun.cd*.55||!app.S.raidOn),b.type==='lab'&&!!app.S.rs,b.type==='solar'&&stormLeft()>0].join('|')}
 function bakeBuilding(b,t,s){
   const m=shapeOf(b,t),o=P(b.gx,b.gy),box={x:o[0]+m.dx,y:o[1]+m.dy,w:m.w,h:m.h},e=BC.get(b.id);
@@ -84,7 +84,7 @@ function syncBuildings(t,night){
 /* the ground: everything flat under the buildings */
 const GB=(()=>{const l=P(0,N)[0],r=P(N,0)[0],tp=P(0,0)[1],bt=P(N,N)[1];return{x:l-60,y:tp-60,w:r-l+120,h:bt-tp+120}})();
 function groundKey(){
-  return app.S.b.map(b=>b===app.movingB?'-':b.type+b.gx+','+b.gy+':'+b.lvl+b.state[0]+(b.style||'')).join('|')+'#'+area().a+','+area().b+'#'+!!(app.placing||app.editMode)+'#'+app.S.cleared.length+'#'+roadsReady();
+  return app.S.b.map(b=>b===app.movingB?'-':b.type+b.gx+','+b.gy+':'+b.lvl+b.state[0]+(b.style||'')).join('|')+'#'+area().a+','+area().b+'#'+!!(app.gridOn||app.placing||app.editMode||app.fitting)+'#'+app.S.cleared.length+'#'+roadsReady();
 }
 function bakeGround(){
   bakeInto('ground',GB,GS,()=>{
@@ -93,7 +93,7 @@ function bakeGround(){
       app.ctx.moveTo(o[0][0],o[0][1]);for(const p of o.slice(1))app.ctx.lineTo(p[0],p[1]);app.ctx.closePath();app.ctx.moveTo(i[0][0],i[0][1]);for(const p of i.slice(1))app.ctx.lineTo(p[0],p[1]);app.ctx.closePath();
       app.ctx.fillStyle=WORLD==='moon'?'rgba(10,12,20,.16)':'rgba(60,22,10,.16)';app.ctx.fill('evenodd')}
     app.ctx.setLineDash([6,6]);poly([P(A.a,A.a),P(A.b,A.a),P(A.b,A.b),P(A.a,A.b)],null,'rgba(255,236,214,.38)');app.ctx.setLineDash([]);
-    if(app.placing||app.editMode){app.ctx.strokeStyle='rgba(255,240,222,.18)';app.ctx.lineWidth=.8;app.ctx.beginPath();
+    if(app.gridOn||app.placing||app.editMode||app.fitting){app.ctx.strokeStyle='rgba(255,240,222,.18)';app.ctx.lineWidth=.8;app.ctx.beginPath();
       for(let i=A.a;i<=A.b;i++){let a=P(i,A.a),b=P(i,A.b);app.ctx.moveTo(a[0],a[1]);app.ctx.lineTo(b[0],b[1]);a=P(A.a,i);b=P(A.b,i);app.ctx.moveTo(a[0],a[1]);app.ctx.lineTo(b[0],b[1])}app.ctx.stroke()}
     drawPaths();
     for(let x=0;x<N;x++)for(let y=0;y<N;y++)if(app.tiles[x][y].t==='crystal'&&!occAt(x,y))crystalDeposit(x,y,0);

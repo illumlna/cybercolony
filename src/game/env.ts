@@ -14,6 +14,7 @@ function resize(){app.dpr=Math.min(devicePixelRatio||1,2);app.VW=innerWidth;app.
 addEventListener('resize',resize);resize();
 export const {rng,clamp}=E;export const fmt=Save.fmt;
 /* battery saver: a setting of this device, not of the colony, so it is not in the save and survives a new colony */
+export const GRID_KEY='cybercolony-grid';app.gridOn=false;try{app.gridOn=localStorage.getItem(GRID_KEY)==='1'}catch(e){}
 export const SAVER_KEY='dustfall-saver';app.saver=false;try{app.saver=localStorage.getItem(SAVER_KEY)==='1'}catch(e){}
 
 /* ---------- map projection: one tile is 64x32 px on screen ---------- */

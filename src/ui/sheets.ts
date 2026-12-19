@@ -12,7 +12,8 @@ import { $, P, cam, closeSheet, fmt, fmtT, sheet, toast } from '../game/env';
 import { esc } from './esc';
 import { ICON, costHTML } from './icons';
 import { QUESTS, bCost, canPay, caps, fleetPower, has, hooks, hq, labB, labSpeed, launch, lootOf, maxHp, maxLvl, pay, repCost, save, sector, sparkle, techCount, techState, upCost } from '../game/colony';
-import { HQSTYLES, HSTYLES, PICS, hqStyle, pstyles, upTime } from '../art/buildings';
+import { HQSTYLES, HSTYLES, PICS, hqStyle, picOf, pstyles, upTime } from '../art/buildings';
+import { openFit } from './fit';
 import { THUMB } from '../render/scene';
 import { startMove, startPlacing } from '../game/placing';
 import { OUTFITS } from './dressing';
@@ -104,6 +105,7 @@ export function openInfo(b){
   if(b.type==='hacker'&&b.state==='active')btns+=`<button class="b2 gold" id="toContest">Contests</button><button class="b2 purple" id="toSecret">Secret mode</button>`;
   if(b.type==='lab')btns+=`<button class="b2 purple" id="toRes">${app.S.rs?'Research · '+Math.floor(100*(1-app.S.rs.left/app.S.rs.total))+'%':'Open research'}</button>`;
   btns+=`<button class="b2 ghost" id="movB">Move</button>`;
+  if(picOf(b))btns+=`<button class="b2 ghost" id="fitB">Fit picture</button>`;
   if(b.type!=='hq')btns+=`<button class="b2 red" id="delB">Demolish</button>`;
   sheet.innerHTML=`<div class="sh-head"><div class="shh"><img class="shi" src="${THUMB[b.type]}" alt=""><div><h3>${d.name} · Lv ${b.lvl}</h3><span class="sst">${st}</span></div></div><button class="x" aria-label="Close">✕</button></div>
   <div class="info"><div class="txt">${b.type==='hq'?hqNote(b):''}
@@ -123,6 +125,7 @@ export function openInfo(b){
   sheet.querySelectorAll('[data-fit]').forEach(e=>e.onclick=()=>{const av=app.S.av,i=+e.dataset.fit,o=OUTFITS[i];av.closet=av.closet||[];
     if(!av.closet.includes(i)){if(!canPay(o.c)){toast('Need more '+missingTxt(o.c)+' for the '+o.n);return}pay(o.c);av.closet.push(i);toast('Bought: '+o.n)}
     av.wear=av.wear===i?null:i;openInfo(b);save()});
+  {const fb=$('fitB');if(fb)fb.onclick=()=>openFit(b)}
   sheet.querySelectorAll('[data-sty]').forEach(e=>e.onclick=()=>{b.style=e.dataset.sty;sparkle(b);openInfo(b);save()});
   const sa=$('styAll');if(sa)sa.onclick=()=>{let n=0;for(const h of app.S.b)if(h.type==='habitat'&&h!==b){h.style=b.style||'painted';n++}toast(n?'Design applied to '+n+' more habitat'+(n>1?'s':''):'This is your only habitat');save()};
   const del=$('delB');if(del){let armed=false;del.onclick=()=>{
