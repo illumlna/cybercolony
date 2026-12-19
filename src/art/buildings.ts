@@ -6,6 +6,10 @@ import { FLOOR, HH, HW, P, clamp, rng } from '../game/env';
 import { caps, dayInfo, stormLeft, tech } from '../game/colony';
 import hqUrl from '../assets/buildings/hq.webp';
 import hq2Url from '../assets/buildings/hq2.webp';
+import hq3Url from '../assets/buildings/hq3.webp';
+import hacker3Url from '../assets/buildings/hacker3.webp';
+import habitat2Url from '../assets/buildings/habitat2.webp';
+import extractor2Url from '../assets/buildings/extractor2.webp';
 import hackerUrl from '../assets/buildings/hacker.webp';
 import drillUrl from '../assets/buildings/drill.webp';
 import mineUrl from '../assets/buildings/mine.webp';
@@ -60,7 +64,7 @@ function shadow(b,cast){
 }
 
 /* ---------- habitat designs inspired by modern cantilever villas ---------- */
-export const HSTYLES=[{id:'painted',n:'Painted'},{id:'dome',n:'Geo Dome'},{id:'villa',n:'Cantilever Villa'},{id:'pebble',n:'Pebble Stack'},{id:'terrace',n:'Terrace Tower'},{id:'classic',n:'Classic'}];
+export const HSTYLES=[{id:'painted',n:'Painted'},{id:'alt1',n:'Painted 2'},{id:'dome',n:'Geo Dome'},{id:'villa',n:'Cantilever Villa'},{id:'pebble',n:'Pebble Stack'},{id:'terrace',n:'Terrace Tower'},{id:'classic',n:'Classic'}];
 /* warm-lit glass on every visible face, split by slim dark mullions */
 export function warmFaces(pts,z0,z1,step,seed){
   for(const f of faces(pts)){const len=Math.hypot(f.b[0]-f.a[0],f.b[1]-f.a[1]);const n=Math.max(1,Math.round(len/(step||.2)));
@@ -396,14 +400,18 @@ export const PICS={hq:pic(hqUrl,128/868,433,893.5,.5/.605),hacker:pic(hackerUrl,
   elevator:at(elevatorUrl,960,1048,2),gate:at(gateUrl,960,709,2),mirror:at(mirrorUrl,960,742,2)};
 /* more painted designs to switch to: style 'alt1', 'alt2', ... */
 /* the first Helix Tower (hq 'alt1') is seen steep too (slope .575); its octagon base is centred at 432, 960 and its sides, extended, meet 500 px out */
-export const ALTS={hq:[pic(hq2Url,62/500,432,960,.5/.575)],drill:[at(drill2Url,640,454)],elevator:[at(elevator2Url,960,910,2)],hacker:[at(hacker2Url,640,625)],spaceport:[at(spaceport2Url,960,721,2)],ring:[at(ring2Url,960,965,2),at(ring3Url,960,705,2)],mine:[at(mine2Url,640,666)],shieldgen:[pic(shieldgen2Url,68/640,318,396,.5/.55)]};
+/* the pictures from issues #3-#6 stand on plain square slabs that fill their tiles: the 1x1 ones are 639.5 px across and seen at slope .538,
+   the HQ's is 831 px across, centred at 423.4, 929.9, slope .566 */
+const slab1=(src,ay)=>pic(src,68/639.5,319.5,ay,.5/.538);
+export const ALTS={hq:[pic(hq2Url,62/500,432,960,.5/.575),pic(hq3Url,128/831,423.4,929.9,.5/.5663)],habitat:[slab1(habitat2Url,448.6)],extractor:[slab1(extractor2Url,399.6)],drill:[at(drill2Url,640,454)],elevator:[at(elevator2Url,960,910,2)],hacker:[at(hacker2Url,640,625),slab1(hacker3Url,512.6)],spaceport:[at(spaceport2Url,960,721,2)],ring:[at(ring2Url,960,965,2),at(ring3Url,960,705,2)],mine:[at(mine2Url,640,666)],shieldgen:[pic(shieldgen2Url,68/640,318,396,.5/.55)]};
 /* every painted building can still be switched back to its canvas drawing: style 'classic' (the HQ picks among its designs) */
 export const pstyles=type=>[{id:'painted',n:'New'},...(ALTS[type]||[]).map((_,i)=>({id:'alt'+(i+1),n:'New '+(i+2)})),...(type==='gate'?[]:[{id:'classic',n:'Classic'}])]; // the Star Gate has no canvas drawing
-/* habitats pick among HSTYLES: the picture is the 'painted' one, their default */
-export const picOf=b=>(b.type==='hq'?!['helix','alt1'].includes(hqStyle(b)):b.type==='habitat'?(b.style||'painted')!=='painted':b.style==='classic')?null:(b.style||'').startsWith('alt')&&ALTS[b.type]?.[b.style.slice(3)-1]||PICS[b.type];
+/* habitats pick among HSTYLES and the HQ among HQSTYLES: their pictures are the default ('painted', 'helix') and the ALTS ('alt1', ...) */
+const drawn=st=>!st.startsWith('alt');
+export const picOf=b=>(b.type==='hq'?hqStyle(b)!=='helix'&&drawn(hqStyle(b)):b.type==='habitat'?(b.style||'painted')!=='painted'&&drawn(b.style):b.style==='classic')?null:(b.style||'').startsWith('alt')&&ALTS[b.type]?.[b.style.slice(3)-1]||PICS[b.type];
 /* draws the building's picture; false when it has none */
 function drawPic(b,cx,cy){const p=picOf(b);if(!p)return false;if(p.img.complete){const[px,py]=P(cx,cy);app.ctx.drawImage(p.img,px-p.ax*p.k,py-p.ay*p.k*p.sy,p.img.naturalWidth*p.k,p.img.naturalHeight*p.k*p.sy)}return true}
-export const HQSTYLES=[{id:'helix',n:'Helix Tower'},{id:'alt1',n:'Helix Tower 2'},{id:'spire',n:'Twisted Spire'},{id:'villa',n:'Villa Tower'},{id:'glass',n:'Glass Tower'}];
+export const HQSTYLES=[{id:'helix',n:'Helix Tower'},{id:'alt1',n:'Helix Tower 2'},{id:'alt2',n:'Helix Tower 3'},{id:'spire',n:'Twisted Spire'},{id:'villa',n:'Villa Tower'},{id:'glass',n:'Glass Tower'}];
 export const hqStyle=b=>b.style||'helix';
 app.thumbMode=false;
 export function hqDims(L){const H=58+Math.min(L,8)*9,zt=1.7+H;return{H,tf:0,zt,z3:zt,top:zt}}
