@@ -84,7 +84,7 @@ function syncBuildings(t,night){
 /* the ground: everything flat under the buildings */
 const GB=(()=>{const l=P(0,N)[0],r=P(N,0)[0],tp=P(0,0)[1],bt=P(N,N)[1];return{x:l-60,y:tp-60,w:r-l+120,h:bt-tp+120}})();
 function groundKey(){
-  return app.S.b.map(b=>b===app.movingB?'-':b.type+b.gx+','+b.gy+':'+b.lvl+b.state[0]+(b.style||'')).join('|')+'#'+area().a+','+area().b+'#'+!!(app.placing||app.editMode)+'#'+app.S.cleared.length+'#'+roadsReady()+'#'+(app.fitRev||0);
+  return app.S.b.map(b=>b===app.movingB?'-':b.type+b.gx+','+b.gy+':'+b.lvl+b.state[0]+(b.style||'')).join('|')+'#'+area().a+','+area().b+'#'+!!(app.gridOn||app.placing||app.editMode||app.fitting)+'#'+app.S.cleared.length+'#'+roadsReady()+'#'+(app.fitRev||0);
 }
 function bakeGround(){
   bakeInto('ground',GB,GS,()=>{
@@ -93,7 +93,7 @@ function bakeGround(){
       app.ctx.moveTo(o[0][0],o[0][1]);for(const p of o.slice(1))app.ctx.lineTo(p[0],p[1]);app.ctx.closePath();app.ctx.moveTo(i[0][0],i[0][1]);for(const p of i.slice(1))app.ctx.lineTo(p[0],p[1]);app.ctx.closePath();
       app.ctx.fillStyle=WORLD==='moon'?'rgba(10,12,20,.16)':'rgba(60,22,10,.16)';app.ctx.fill('evenodd')}
     app.ctx.setLineDash([6,6]);poly([P(A.a,A.a),P(A.b,A.a),P(A.b,A.b),P(A.a,A.b)],null,'rgba(255,236,214,.38)');app.ctx.setLineDash([]);
-    if(app.placing||app.editMode){app.ctx.strokeStyle='rgba(255,240,222,.18)';app.ctx.lineWidth=.8;app.ctx.beginPath();
+    if(app.gridOn||app.placing||app.editMode||app.fitting){app.ctx.strokeStyle='rgba(255,240,222,.18)';app.ctx.lineWidth=.8;app.ctx.beginPath();
       for(let i=A.a;i<=A.b;i++){let a=P(i,A.a),b=P(i,A.b);app.ctx.moveTo(a[0],a[1]);app.ctx.lineTo(b[0],b[1]);a=P(A.a,i);b=P(A.b,i);app.ctx.moveTo(a[0],a[1]);app.ctx.lineTo(b[0],b[1])}app.ctx.stroke()}
     drawPaths();
     for(let x=0;x<N;x++)for(let y=0;y<N;y++)if(app.tiles[x][y].t==='crystal'&&!occAt(x,y))crystalDeposit(x,y,0);
