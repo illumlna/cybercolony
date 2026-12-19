@@ -39,7 +39,7 @@ function spr(key,x,y,depth,o){const b=BOX.get(key),s=(o&&o.s)||1,k=tx(key),X=x+b
 const stateClass=b=>b.state==='building'||b.state==='repair'?'b':b.upg>0?'u':b.state==='damaged'?'d':'a';
 /* the drawn extent of a building look, measured once from its pixels */
 function shapeOf(b,t){
-  const k=b.type+'|'+b.lvl+'|'+(b.style||'')+(picOf(b)?.img.complete?'+':'')+'|'+stateClass(b)+'|'+links(b);let m=SHAPES.get(k);if(m)return m;
+  const k=b.type+'|'+b.lvl+'|'+(b.style||'')+(picOf(b)?.img.complete?'+':'')+'|'+stateClass(b)+'|'+links(b)+'|'+(app.fitRev||0);let m=SHAPES.get(k);if(m)return m;
   const s=DEF[b.type].size,o=P(b.gx,b.gy),x0=Math.floor(P(b.gx,b.gy+s)[0]-140),x1=Math.ceil(P(b.gx+s,b.gy)[0]+140),y0=Math.floor(o[1]-560),y1=Math.ceil(P(b.gx+s,b.gy+s)[1]+80);
   const c=document.createElement('canvas');c.width=x1-x0;c.height=y1-y0;const cx=c.getContext('2d',{willReadFrequently:true});cx.setTransform(1,0,0,1,-x0,-y0);
   const main=app.ctx;app.ctx=cx;
@@ -52,7 +52,7 @@ function shapeOf(b,t){
   SHAPES.set(k,m);return m;
 }
 function bSig(b){const g=DEF[b.type].gun;
-  return[b.type,b.gx,b.gy,b.lvl,b.style||'',!!picOf(b)?.img.complete,links(b),b.state,b.state==='building'||b.state==='repair'?Math.round(b.prog*12):0,b.upg>0,
+  return[app.fitRev||0,b.type,b.gx,b.gy,b.lvl,b.style||'',!!picOf(b)?.img.complete,links(b),b.state,b.state==='building'||b.state==='repair'?Math.round(b.prog*12):0,b.upg>0,
     g?Math.round((b.ang||0)/(TAU/48)):0,!!app.mission,b.type==='missile'&&(b.cd<DEF.missile.gun.cd*.55||!app.S.raidOn),b.type==='lab'&&!!app.S.rs,b.type==='solar'&&stormLeft()>0].join('|')}
 function bakeBuilding(b,t,s){
   const m=shapeOf(b,t),o=P(b.gx,b.gy),box={x:o[0]+m.dx,y:o[1]+m.dy,w:m.w,h:m.h},e=BC.get(b.id);
@@ -84,7 +84,7 @@ function syncBuildings(t,night){
 /* the ground: everything flat under the buildings */
 const GB=(()=>{const l=P(0,N)[0],r=P(N,0)[0],tp=P(0,0)[1],bt=P(N,N)[1];return{x:l-60,y:tp-60,w:r-l+120,h:bt-tp+120}})();
 function groundKey(){
-  return app.S.b.map(b=>b===app.movingB?'-':b.type+b.gx+','+b.gy+':'+b.lvl+b.state[0]+(b.style||'')).join('|')+'#'+area().a+','+area().b+'#'+!!(app.placing||app.editMode)+'#'+app.S.cleared.length+'#'+roadsReady();
+  return app.S.b.map(b=>b===app.movingB?'-':b.type+b.gx+','+b.gy+':'+b.lvl+b.state[0]+(b.style||'')).join('|')+'#'+area().a+','+area().b+'#'+!!(app.placing||app.editMode)+'#'+app.S.cleared.length+'#'+roadsReady()+'#'+(app.fitRev||0);
 }
 function bakeGround(){
   bakeInto('ground',GB,GS,()=>{

@@ -1,5 +1,6 @@
 // @ts-nocheck -- moved out of the old one-file game; to be typed module by module (#2)
 /** Building art: every building type, habitat and Command Center designs */
+import { fits, fitKey } from './fit';
 import { DEF, TAU } from '../sim/defs';
 import { app } from '../game/state';
 import { FLOOR, HH, HW, P, clamp, rng } from '../game/env';
@@ -408,7 +409,10 @@ export const ALTS={hq:[pic(hq2Url,62/500,432,960,.5/.575),pic(hq3Url,128/831,423
 export const pstyles=type=>[{id:'painted',n:'New'},...(ALTS[type]||[]).map((_,i)=>({id:'alt'+(i+1),n:'New '+(i+2)})),...(type==='gate'?[]:[{id:'classic',n:'Classic'}])]; // the Star Gate has no canvas drawing
 /* habitats pick among HSTYLES and the HQ among HQSTYLES: their pictures are the default ('painted', 'helix') and the ALTS ('alt1', ...) */
 const drawn=st=>!st.startsWith('alt');
-export const picOf=b=>(b.type==='hq'?hqStyle(b)!=='helix'&&drawn(hqStyle(b)):b.type==='habitat'?(b.style||'painted')!=='painted'&&drawn(b.style):b.style==='classic')?null:(b.style||'').startsWith('alt')&&ALTS[b.type]?.[b.style.slice(3)-1]||PICS[b.type];
+export const basePic=b=>(b.type==='hq'?hqStyle(b)!=='helix'&&drawn(hqStyle(b)):b.type==='habitat'?(b.style||'painted')!=='painted'&&drawn(b.style):b.style==='classic')?null:(b.style||'').startsWith('alt')&&ALTS[b.type]?.[b.style.slice(3)-1]||PICS[b.type];
+// picOf also applies the owner's fit for that design (see fit.ts)
+export const designId=b=>b.type==='hq'?hqStyle(b):b.style||'painted';
+export const picOf=b=>{const p=basePic(b),f=p&&fits[fitKey(b.type,designId(b))];return f?{...p,...f}:p};
 /* draws the building's picture; false when it has none */
 function drawPic(b,cx,cy){const p=picOf(b);if(!p)return false;if(p.img.complete){const[px,py]=P(cx,cy);app.ctx.drawImage(p.img,px-p.ax*p.k,py-p.ay*p.k*p.sy,p.img.naturalWidth*p.k,p.img.naturalHeight*p.k*p.sy)}return true}
 export const HQSTYLES=[{id:'helix',n:'Helix Tower'},{id:'alt1',n:'Helix Tower 2'},{id:'alt2',n:'Helix Tower 3'},{id:'spire',n:'Twisted Spire'},{id:'villa',n:'Villa Tower'},{id:'glass',n:'Glass Tower'}];
