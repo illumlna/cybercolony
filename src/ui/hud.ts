@@ -5,9 +5,10 @@ import * as Bk from '../sim/bank';
 import { costText } from '../sim/step';
 import { app } from '../game/state';
 import { $, fmt, toast } from '../game/env';
-import { ICON } from './icons';
+import { ICON, costHTML } from './icons';
 import { QUESTS, caps, dayInfo, has, hq, labB, labSpeed, stormLeft, stormSun, techCount } from '../game/colony';
-import { advice } from './sheets';
+import * as E from '../sim/economy';
+import { advice, repairAll } from './sheets';
 
 /* ---------- UI: resources ---------- */
 const resEl=$('res');
@@ -22,7 +23,16 @@ $('storm').onclick=()=>toast('Dust storm: solar arrays give '+Math.round(stormSu
 const chipEls={};const CHIPHELP={metal:'Metal: build Metal Extractors. Used for almost every building.',water:'Water: build Water Extractors. Colonists drink it every minute.',food:'Food: build Greenhouses. Colonists need it to keep working.',crystal:'Crystals: put a Crystal Drill on a pink deposit. Shooting down drones also drops crystals.',credit:'Credits: colonists pay taxes once you build a Bank. Spend them to finish building and research early, on clothes, on contest fees and on the biggest buildings.',energy:'Power: Solar Arrays and Reactors make it, most buildings use it. Below zero, everything runs slow.',pop:'Colonists: Habitats house them. Jobs shows how many workers your buildings need.'};
 for(const k of CH){const el=$('c-'+k);chipEls[k]={el,b:el.querySelector('b'),i:el.querySelector('i')};el.setAttribute('role','button');el.tabIndex=0;el.onclick=()=>toast(CHIPHELP[k])}
 function badge(el,on,why,na){el.classList.toggle('dot',on);el.classList.toggle('na',na);el.setAttribute('aria-label',el.textContent.trim()+(on?': '+why:na?': not built yet':''))}
+$('repairAll').onclick=()=>{repairAll();updUI()};
+/* the repair button floats over the bar while buildings are knocked out; redrawn only when it changes, so taps aren't lost */
+let repSig='';
+function updRepair(){
+  const el=$('repairAll'),n=E.damaged(app.S).length;el.hidden=!n||!!app.sheetMode||!!app.editMode||!!app.placing;
+  if(el.hidden)return;
+  const html=(n>1?'Repair all '+n:'Repair 1 building')+' '+costHTML(E.repairAllCost(app.S));if(html!==repSig){repSig=html;el.innerHTML=html}
+}
 export function updUI(){
+  updRepair();
   const c=caps();
   for(const k of RES){const r=app.S.rate[k]||0;chipEls[k].b.textContent=fmt(app.S.res[k]);
     const i=chipEls[k].i;i.textContent=(r>=0?'+':'')+(Math.abs(r)<10?r.toFixed(1):Math.round(r))+'/s · '+fmt(c[k]);i.className=r<-.01?'neg':r>.01?'pos':'';chipEls[k].el.classList.toggle('low',r<-.01)}
@@ -39,7 +49,7 @@ export function updUI(){
   $('toast').style.top=$('top').getBoundingClientRect().bottom+6+'px';
   badge($('resB'),labSpeed()>0&&!app.S.rs&&techCount()<TECH.length,'the lab is idle',!labB());
   badge($('battleB'),has('hangar')&&app.S.cool<=0&&!app.mission,'the fleet is ready',!has('hangar'));
-  {const on=app.S.quest===0&&!app.S.b.some(b=>b.type==='extractor')&&!app.sheetMode&&$('talk').hidden&&$('intro').hidden;$('coach').hidden=!on;$('buildB').classList.toggle('pulse',on)}
+  {const on=app.S.quest===0&&!app.S.b.some(b=>b.type==='extractor')&&!app.sheetMode&&$('talk').hidden&&$('intro').hidden&&$('repairAll').hidden;$('coach').hidden=!on;$('buildB').classList.toggle('pulse',on)}
   const r=$('raid');
   if(app.S.raidOn){r.className='on';r.textContent='Raid! '+app.drones.length+' drones'}
   else if(app.S.b.length<5){r.className='';r.textContent='Skies quiet'}

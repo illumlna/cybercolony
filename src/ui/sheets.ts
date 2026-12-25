@@ -37,6 +37,14 @@ function goalHelp(q){
   if(/level 5/.test(t))return{txt:'Tap a building and upgrade it. Raise the colony level to unlock higher levels.',btn:'Open Command Center',run:()=>{const h=hq();app.selected=h;openInfo(h)}};
   return null;
 }
+/* repairs every knocked-out building the resources allow (rules in economy.ts) */
+export function repairAll(){
+  const n=E.repairAll(app.S),left=E.damaged(app.S);
+  if(!n){if(left.length)toast('Not enough '+missingTxt(repCost(left[0]))+' for repairs.');return}
+  toast('Repairing '+n+' building'+(n>1?'s':'')+(left.length?' · not enough resources for '+left.length+' more':''));
+  if(app.sheetMode==='goal')openGoal();else if(app.sheetMode==='info'&&app.selected)openInfo(app.selected);
+  save();
+}
 export function advice(){
   const out=[],r=app.S.rate||{},c=caps();
   if((app.S.fe||1)<1)out.push({bad:1,txt:'Power is too low, so buildings work slower.',btn:'Build Solar Array',run:()=>openBuild('solar')});
@@ -46,7 +54,7 @@ export function advice(){
   if(app.S.pop>=(app.S.cap||0)&&(app.S.cap||0)>0)out.push({txt:'All homes are full. Build or upgrade Habitats to grow.',btn:'Build Habitat',run:()=>openBuild('habitat')});
   const full=RES.filter(k=>app.S.res[k]>=c[k]*.97);if(full.length)out.push({txt:`Storage is full for ${full.map(k=>RNAME[k]).join(', ')}. Spend it or build a Depot.`,btn:'Build Depot',run:()=>openBuild('storage')});
   if(!app.S.b.some(b=>b.type==='turret')&&app.S.b.length>=4)out.push({bad:app.S.raidT<60,txt:'You have no turrets. Raids will damage your buildings.',btn:'Build Turret',run:()=>openBuild('turret')});
-  const dmg=app.S.b.filter(b=>b.state==='damaged');if(dmg.length)out.push({bad:1,txt:`${dmg.length} building${dmg.length>1?'s are':' is'} knocked out and needs repair.`,btn:'Show',run:()=>{app.selected=dmg[0];openInfo(dmg[0])}});
+  const dmg=app.S.b.filter(b=>b.state==='damaged');if(dmg.length)out.push({bad:1,txt:`${dmg.length} building${dmg.length>1?'s are':' is'} knocked out and needs repair.`,...(dmg.length>1?{btn:'Repair all',run:repairAll}:{btn:'Show',run:()=>{app.selected=dmg[0];openInfo(dmg[0])}})});
   return out;
 }
 export function openGoal(){
@@ -95,7 +103,7 @@ export function openInfo(b){
   const en=d.energy?(d.energy>0?'+':'−')+Math.abs(d.energy*b.lvl)+' power':'none';
   const mx=maxLvl(b),uc=upCost(b);
   let btns='';
-  if(b.state==='damaged')btns+=`<button class="b2 gold" id="repB" ${canPay(repCost(b))?'':'disabled'}>Repair ${costHTML(repCost(b))}</button>`;
+  if(b.state==='damaged')btns+=`<button class="b2 gold" id="repB" ${canPay(repCost(b))?'':'disabled'}>Repair ${costHTML(repCost(b))}</button>`+(E.damaged(app.S).length>1?`<button class="b2 ghost" id="repAllB">Repair all ${E.damaged(app.S).length} ${costHTML(E.repairAllCost(app.S))}</button>`:'');
   else if(b.state==='active'&&!b.upg){
     if(b.lvl<mx)btns+=`<button class="b2${canPay(uc)?'':' na'}" id="upB">Upgrade ${costHTML(uc)}</button>`;
     else btns+=`<span class="muted">${b.lvl>=(d.maxL||MAXL)?'Max level.':'Raise the colony level to go higher.'}</span>`;
@@ -117,6 +125,7 @@ export function openInfo(b){
   {const s2=d.size;const p=P(b.gx+s2/2,b.gy+s2/2,20);if(innerHeight<760){cam.y=p[1]+app.VH*.18/cam.z;cam.x=p[0]}}
   const ru=$('rushB');if(ru)ru.onclick=()=>{if(Bk.rushBuilding(app.S,b))save()};
   const rp=$('repB');if(rp)rp.onclick=()=>{const c=repCost(b);if(!canPay(c))return;pay(c);b.state='repair';b.prog=0;openInfo(b);save()};
+  const ra=$('repAllB');if(ra)ra.onclick=repairAll;
   const tb=$('toBattle');if(tb)tb.onclick=openBattle;
   const tc=$('toContest');if(tc)tc.onclick=openContest;
   const ts=$('toSecret');if(ts)ts.onclick=openSecret;
@@ -285,7 +294,7 @@ export function liveResearch(){
   const rr=$('rsRush');if(rr){const c=Bk.rushCost(Bk.researchLeft(app.S));rr.hidden=!(sp>0&&(app.S.res.credit>0||Bk.bankLvl(app.S)));rr.disabled=!E.canPay(app.S,c);rr.innerHTML='Finish now '+costHTML(c)}
 }
 export function sheetSig(){
-  if(app.sheetMode==='info'&&app.selected){const b=app.selected;return['i',b.id,b.style||'',b.state,b.lvl,b.upg>0,Math.ceil(b.hp/10),canPay(upCost(b)),canPay(repCost(b)),app.S.fe<1,app.S.fw<1,Bk.buildLeft(app.S,b)?[E.canPay(app.S,Bk.rushCost(Bk.buildLeft(app.S,b))),Math.ceil(Bk.buildLeft(app.S,b)/3)]:''].join()}
+  if(app.sheetMode==='info'&&app.selected){const b=app.selected;return['i',b.id,b.style||'',b.state,b.lvl,b.upg>0,Math.ceil(b.hp/10),canPay(upCost(b)),canPay(repCost(b)),E.damaged(app.S).length,canPay(E.repairAllCost(app.S)),app.S.fe<1,app.S.fw<1,Bk.buildLeft(app.S,b)?[E.canPay(app.S,Bk.rushCost(Bk.buildLeft(app.S,b))),Math.ceil(Bk.buildLeft(app.S,b)/3)]:''].join()}
   if(app.sheetMode==='contest')return['c',app.contest?app.contest.tries.length:-1,app.contest?'':[Math.ceil(app.S.contests.cool),canPay(K.contestFee(K.contestRival(app.S))),canPay(K.contestCreditFee(K.contestRival(app.S))),K.hackerLvl(app.S),K.contestRival(app.S).name,app.S.contests.n,K.rivalScore(app.S,K.contestRival(app.S))].join()].join();
   if(app.sheetMode==='battle')return['b',app.S.stage,Math.ceil(app.S.cool),!!app.mission,fleetPower(),C.enemyPower(app.S,100),has('hangar'),app.S.rivals.map(r=>r.name).join()].join();
   if(app.sheetMode==='research'){const l=labB();return['r',app.S.rs?app.S.rs.id:'',techCount(),l?l.lvl+l.state:'',labSpeed()>0,Object.values(TIER).map(T=>canPay(T.cost)?1:0).join('')].join()}

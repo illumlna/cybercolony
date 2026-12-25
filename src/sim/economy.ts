@@ -82,6 +82,23 @@ export function bCost(S: State, k: BuildingType): Cost {
 export const canPay = (S: State, c: Cost) => keys(c).every(k => S.res[k] >= c[k]!);
 export const pay = (S: State, c: Cost) => { for (const k of keys(c)) S.res[k] -= c[k]!; };
 
+export const damaged = (S: State) => S.b.filter(b => b.state === 'damaged');
+export function repairAllCost(S: State): Cost {
+  const sum: Cost = {};
+  for (const b of damaged(S)) { const c = repCost(S, b); for (const k of keys(c)) sum[k] = (sum[k] ?? 0) + c[k]!; }
+  return sum;
+}
+/** starts repairs on every knocked-out building, cheapest first, as far as the resources go; returns how many it started */
+export function repairAll(S: State): number {
+  const total = (b: Building) => { const c = repCost(S, b); return keys(c).reduce((n, k) => n + c[k]!, 0); };
+  let n = 0;
+  for (const b of damaged(S).sort((a, b) => total(a) - total(b))) {
+    const c = repCost(S, b); if (!canPay(S, c)) continue;
+    pay(S, c); b.state = 'repair'; b.prog = 0; n++;
+  }
+  return n;
+}
+
 const activeLvl = (S: State, t: BuildingType) => S.b.find(b => b.type === t && b.state === 'active')?.lvl ?? 0;
 
 export const techMul = (S: State, type: BuildingType) =>

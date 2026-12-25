@@ -156,6 +156,8 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @keyframes coach{from{box-shadow:0 4px 0 rgba(0,0,0,.35),0 0 0 0 var(--gold)}to{box-shadow:0 4px 0 rgba(0,0,0,.35),0 0 0 5px var(--gold)}}
 #coach{position:absolute;bottom:100%;margin-bottom:6px;left:max(16px,env(safe-area-inset-left,0px));max-width:min(280px,calc(100% - 32px));background:var(--gold);color:#3b2600;border-radius:12px;padding:8px 12px;font-size:0.875rem;font-weight:700;pointer-events:none}
 #coach::after{content:"";position:absolute;left:30px;top:100%;border:7px solid transparent;border-top-color:var(--gold)}
+#repairAll{position:absolute;bottom:100%;margin-bottom:6px;left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);white-space:nowrap;pointer-events:auto}
+#repairAll[hidden]{display:none}
 .act.build{background:var(--teal);color:#062b2a}
 .act.battle{background:var(--gold);color:#3b2600}
 .act.edit{background:#ece8e2;color:#2a2420}

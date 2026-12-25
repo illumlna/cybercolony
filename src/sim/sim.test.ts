@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildLeft, buy, buyPrice, creditPrice, deposit, happiness, INTEREST, lotSize, researchLeft, rushBuilding, rushCost, rushResearch, sell, sellPrice, stealCredits, taxIncome, taxRate, tickBank, vaultCap, withdraw } from './bank';
 import { enemyPower, sector, launch, makeRivals, resolveMission, winChance } from './campaign';
 import { CONTEST_EVERY, contestCreditFee, contestFee, contestRival, contestScore, contestTime, feedback, rivalScore, startContest, submitGuess } from './contest';
-import { addB, area, bCost, fleetPower, maxLvl, caps, rates, repCost, rng, shieldM, stats, techMul, upCost } from './economy';
+import { addB, area, bCost, fleetPower, maxLvl, caps, rates, repairAll, repairAllCost, repCost, rng, shieldM, stats, techMul, upCost } from './economy';
 import { startRaid, updRaid } from './raids';
 import { labSpeed, startResearch, techState, tickResearch } from './research';
 import { applyOffline, fmt, newGame, parseSave } from './save';
@@ -169,6 +169,22 @@ describe('campaign', () => {
     expect(enemyPower(S, 100)).toBe(60);
     h.state = 'damaged';
     expect(enemyPower(S, 100)).toBe(100);
+  });
+
+  it('repairs all knocked-out buildings at once, cheapest first when resources run short', () => {
+    const { S, tiles } = game();
+    const a = addB(S, tiles, 'fashion', 4, 4, 3, true), b = addB(S, tiles, 'fashion', 5, 5, 1, true), ok = addB(S, tiles, 'fashion', 6, 6, 1, true);
+    a.state = b.state = 'damaged';
+    const all = repairAllCost(S), one = repCost(S, b);
+    expect(all.metal).toBe(repCost(S, a).metal! + one.metal!);
+    S.res.metal = one.metal!; S.res.crystal = one.crystal!;
+    expect(repairAll(S)).toBe(1);
+    expect([a.state, b.state, ok.state]).toEqual(['damaged', 'repair', 'active']);
+    expect(S.res.metal).toBe(0);
+    expect(repairAll(S)).toBe(0);
+    b.state = 'damaged'; S.res.metal = all.metal!; S.res.crystal = all.crystal!;
+    expect(repairAll(S)).toBe(2);
+    expect([a.state, b.state, S.res.metal, S.res.crystal]).toEqual(['repair', 'repair', 0, 0]);
   });
 
   it('replaces a skirmish rival after every fight', () => {
