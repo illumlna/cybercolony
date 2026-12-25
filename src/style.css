@@ -205,7 +205,16 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .sst{display:block;font-size:0.8125rem;color:var(--muted);font-weight:700}
 /* stays above the home indicator while the sheet scrolls under it, within thumb reach */
 .sh-acts{position:sticky;bottom:calc(-1*(env(safe-area-inset-bottom,0px) + 14px));z-index:1;background:var(--panel2);padding-top:10px;margin-top:10px;
-  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px);margin-bottom:calc(-1*(env(safe-area-inset-bottom,0px) + 14px))}
+  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px);margin-bottom:calc(-1*(env(safe-area-inset-bottom,0px) + 14px));
+  /* the full width of the sheet, so nothing shows beside it while scrolling */
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  margin-left:calc(-1*max(16px,env(safe-area-inset-left,0px)));margin-right:calc(-1*max(16px,env(safe-area-inset-right,0px)))}
+/* short screens: Safari's bars in portrait, then a phone on its side */
+@media (max-height:700px){#sheet{max-height:72%}}
+@media (max-height:480px){#sheet{max-height:82%}.sty img{height:44px}
+  /* beside the close button, clear of the title */
+  body:has(#sheet.open) #toast{justify-content:flex-end;padding-right:calc(max(16px,env(safe-area-inset-right,0px)) + 52px)}
+  .stys.hq .sty img,.stys.fits .sty img{height:80px}}
 .sh-head h3{margin:0;font-family:var(--display);font-weight:400;font-size:1.375rem;letter-spacing:.02em;text-wrap:balance}
 .x{background:transparent;border:1px solid var(--line);border-radius:10px;width:36px;height:36px;font-size:1.125rem;flex:none}
 .cards{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory;touch-action:pan-x}
@@ -251,7 +260,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #toast div::before{content:attr(data-i);flex:none;color:var(--gold);font-size:1rem}
 #toast div.on{opacity:1;transform:none}
 
-#intro{position:fixed;inset:0;z-index:6;background:rgba(10,11,26,.82);display:grid;place-items:center;
+#intro{position:fixed;inset:0;z-index:6;background:rgba(10,11,26,.82);display:grid;place-items:center;overflow-y:auto;touch-action:pan-y;
   padding-block:calc(env(safe-area-inset-top,0px) + 20px) calc(env(safe-area-inset-bottom,0px) + 20px);
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 #intro .box{max-width:440px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}

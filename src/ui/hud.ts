@@ -46,7 +46,9 @@ export function updUI(){
   $('top').classList.toggle('bad',advice().some(x=>x.bad));
   const q=QUESTS[app.S.quest];$('goalT').textContent=q?q.t:'All goals done. Keep growing!';$('goalR').textContent=q?'+'+costText(q.r):'';$('goalW').textContent=q&&q.why||'';
   $('goalC').hidden=app.goalHide===app.S.quest;$('goalMin').hidden=app.goalHide!==app.S.quest;
-  $('toast').style.top=$('top').getBoundingClientRect().bottom+6+'px';
+  // messages sit under the HUD, or just above an open sheet that reaches higher, so they never cover its title
+  {const sh=$('sheet'),t=$('toast'),y=$('top').getBoundingClientRect().bottom+6;
+    t.style.top=(app.sheetMode&&!sh.classList.contains('space')?Math.max(8,Math.min(y,innerHeight-sh.offsetHeight-t.offsetHeight-6)):y)+'px'}
   badge($('resB'),labSpeed()>0&&!app.S.rs&&techCount()<TECH.length,'the lab is idle',!labB());
   badge($('battleB'),has('hangar')&&app.S.cool<=0&&!app.mission,'the fleet is ready',!has('hangar'));
   {const on=app.S.quest===0&&!app.S.b.some(b=>b.type==='extractor')&&!app.sheetMode&&$('talk').hidden&&$('intro').hidden&&$('repairAll').hidden;$('coach').hidden=!on;$('buildB').classList.toggle('pulse',on)}
