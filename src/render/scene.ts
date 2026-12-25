@@ -120,7 +120,7 @@ const RF=6,DF={scout:[4,Math.PI/38],heavy:[4,Math.PI/38],lancer:[4,Math.PI/38],s
 const roverKey=(v,t)=>{const{ax,dir}=roverFrame(v);return'rover'+(ax?'x':'y')+dir+(v.wait<=0?'m'+Math.floor(t*36/TAU*RF)%RF:'')};
 /* a painted drone is one picture per side it flies to, baked once its picture is in */
 const droneKey=(d,t)=>{if(dronePic(d.kind)){const l=droneLeft(d),key='dpic'+d.kind+(l?'l':'r'),z=droneZ(d);
-    if(!BOX.has(key))bakeOnce(key,{x:-52,y:-z-38,w:124,h:z+56},()=>drawDrone({x:0,y:0,kind:d.kind,size:d.size,ang:l?Math.PI:0,bob:0,flash:0,hp:1,max:1},0));return key}
+    if(!BOX.has(key))bakeOnce(key,{x:-62,y:-z-46,w:136,h:z+64},()=>drawDrone({x:0,y:0,kind:d.kind,size:d.size,ang:l?Math.PI:0,bob:0,flash:0,hp:1,max:1},0));return key}
   const[F,T]=DF[d.kind];return'drone'+d.kind+Math.floor(t/T*F)%F};
 /* a painted colonist once its picture is in, facing the way it walks; it bobs a little in step */
 const pedKey=c=>{const im=PEOPLE[(c.p??0)%16];if(!im.complete||!im.naturalWidth)return null;const f=(c.tx+.5-c.x)-(c.ty+.5-c.y)>0,key='ped'+(c.p??0)%16+(f?'r':'');
@@ -223,7 +223,7 @@ export function render(t){
   const gd=app.stage.g(1102);
   for(const d of app.drones){const[x,y]=P(d.x,d.y),bob=-Math.sin(d.bob)*3*(d.kind==='boss'?.5:1);
     const dk=droneKey(d,t);occ.push(spr(dk,x,y+bob,1100));if(d.flash>0)spr(dk,x,y+bob,1101,{tint:0xffffff,fill:true,alpha:d.flash*.55});
-    if(d.hp<d.max){const k=d.size,bx=x,by=y-droneZ(d)+bob,w=d.kind==='boss'?50:20*k,hy=by-(d.kind==='boss'?24:13*k);
+    if(d.hp<d.max){const k=d.size,bx=x,by=y-droneZ(d)+bob,w=d.kind==='boss'?50:20*k,hy=by-(d.kind==='boss'?(dronePic('boss')?44:24):13*k);
       gd.fillStyle(0,.55).fillRect(bx-w/2,hy,w,3).fillStyle(0xff5a5f,1).fillRect(bx-w/2,hy,w*d.hp/d.max,3)}}
   for(const m of app.missiles){const[x,y]=P(m.x,m.y,m.z);const ca=Math.cos(m.a||0),sa=Math.sin(m.a||0);
     let dx=(ca-sa)*HW,dy=(ca+sa)*HH-(m.t<.25?40:0);const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
