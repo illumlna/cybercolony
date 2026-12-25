@@ -17,6 +17,9 @@ import siegeUrl from '../assets/drones/siege.webp';
 import lancerUrl from '../assets/drones/lancer.webp';
 import heavyUrl from '../assets/drones/heavy.webp';
 import roverUrl from '../assets/cars/rover.webp';
+import roverBackUrl from '../assets/cars/rover-back.webp';
+import racerBackUrl from '../assets/cars/racer-back.webp';
+import hoverBackUrl from '../assets/cars/hover-back.webp';
 import racerUrl from '../assets/cars/racer.webp';
 import hoverUrl from '../assets/cars/hover.webp';
 
@@ -90,12 +93,15 @@ function drawDevil(d,t){
 export function roverFrame(v){const ax=Math.abs(Math.cos(v.a))>.5,dir=ax?Math.sign(Math.cos(v.a))||1:Math.sign(Math.sin(v.a))||1;
   return{ax,dir,pt:(f,sd)=>ax?[v.x+f*dir,v.y+sd]:[v.x+sd,v.y+f*dir]}}
 /* the painted cars: w is the drawn width, (ax, ay) the ground point between the wheels as a share of the picture. They are
-   painted coming toward the viewer, down left; mirrored for the other road. There are no back views, so up the screen they reverse */
-const car=(src,w,ax,ay,hover=false)=>{const img=new Image();img.src=src;return{img,w,ax,ay,hover}};
-export const CARS=[car(roverUrl,15,.49,.78),car(racerUrl,16,.5,.74),car(hoverUrl,16,.48,.75,true)];
-export const carPic=v=>{const c=CARS[v.k];return c&&c.img.complete&&c.img.naturalWidth?c:null};
-/* the way the front of a car points, for its lights: the drawn rover turns fully, a painted one always faces the viewer */
-export function carFace(v){return roverFrame(carPic(v)?{...v,a:roverFrame(v).ax?0:Math.PI/2}:v)}
+   painted coming toward the viewer, down left, and from behind, up right; both are mirrored for the other road */
+const car=(src,w,ax,ay,o={})=>{const img=new Image();img.src=src;return{img,w,ax,ay,...o}};
+export const CARS=[car(roverUrl,15,.49,.78,{back:car(roverBackUrl,15,.49,.76)}),car(racerUrl,16,.5,.74,{back:car(racerBackUrl,16,.47,.68)}),car(hoverUrl,16,.48,.75,{hover:true,back:car(hoverBackUrl,16,.49,.75)})];
+const ready=c=>c&&c.img.complete&&c.img.naturalWidth?c:null;
+export const carPic=v=>ready(CARS[v.k]);
+/* the back view, while it drives up the screen */
+export const carBack=v=>roverFrame(v).dir<0?ready(CARS[v.k]?.back):null;
+/* the way the front of a car points, for its lights: the drawn rover turns fully, a painted one faces the viewer until its back view is in */
+export function carFace(v){return roverFrame(carPic(v)&&!carBack(v)?{...v,a:roverFrame(v).ax?0:Math.PI/2}:v)}
 export function drawCar(c,right){const h=c.w*c.img.naturalHeight/c.img.naturalWidth;
   app.ctx.save();if(right)app.ctx.scale(-1,1);app.ctx.imageSmoothingQuality='high';app.ctx.drawImage(c.img,-c.w*c.ax,-h*c.ay,c.w,h);app.ctx.restore()}
 export function drawRover(v,t){

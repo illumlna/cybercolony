@@ -8,7 +8,7 @@ import { WORLD, area, dayInfo, maxHp, occAt, stormLeft } from '../game/colony';
 import { TEAL, TH, blackout, hex, poly } from '../art/kit';
 import { HQSTYLES, PICS, picOf, fitSig, pstyles, HSTYLES, drawBuilding, drawShadow, links, upTime } from '../art/buildings';
 import { PEOPLE, PH, buildPaths, crystalDeposit, drawPerson, drawRoad, roadTiles, roadsReady, depthB, drawAstronaut, drawBoulder, drawLamp, drawPaths, MOONISO, MT } from '../art/ground';
-import { carFace, carPic, collectLights, drawCar, drawDrone, droneLeft, dronePic, drawRover, drawShip, missionPos, roverFrame } from '../art/units';
+import { carBack, carFace, carPic, collectLights, drawCar, drawDrone, droneLeft, dronePic, drawRover, drawShip, missionPos, roverFrame } from '../art/units';
 
 /* ---------- render: the Phaser stage (src/render/stage.ts), fed by the procedural art above ----------
    Buildings, rocks, lamps, colonists, rovers, drones and the ship are drawn once into textures with the
@@ -118,7 +118,7 @@ const rockKey=(x,y,k)=>{const key='rock'+x+','+y+','+k;if(!BOX.has(key)){const[s
    at 38 rad/s repeats every PI/38 s); the boss's ring of lights, looped over 3 s (a small jump at the seam) */
 const RF=6,DF={scout:[4,Math.PI/38],heavy:[4,Math.PI/38],lancer:[4,Math.PI/38],siege:[4,Math.PI/38],boss:[24,3]};
 const roverKey=(v,t)=>{const{ax,dir}=roverFrame(v),c=carPic(v);
-  if(c){const key='car'+v.k+(ax?'r':'l');bakeOnce(key,{x:-12,y:-18,w:24,h:26},()=>drawCar(c,ax));return key}
+  if(c){const back=carBack(v),key='car'+v.k+(back?'b':'')+(ax?'r':'l');bakeOnce(key,{x:-12,y:-18,w:24,h:26},()=>drawCar(back||c,ax));return key}
   return'rover'+(ax?'x':'y')+dir+(v.wait<=0?'m'+Math.floor(t*36/TAU*RF)%RF:'')};
 /* a painted drone is one picture per side it flies to, baked once its picture is in */
 const droneKey=(d,t)=>{if(dronePic(d.kind)){const l=droneLeft(d),key='dpic'+d.kind+(l?'l':'r'),z=droneZ(d);
