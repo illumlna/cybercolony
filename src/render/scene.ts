@@ -8,7 +8,7 @@ import { WORLD, area, dayInfo, maxHp, occAt, stormLeft } from '../game/colony';
 import { TEAL, TH, blackout, hex, poly } from '../art/kit';
 import { HQSTYLES, PICS, picOf, fitSig, pstyles, HSTYLES, drawBuilding, drawShadow, links, upTime } from '../art/buildings';
 import { PEOPLE, PH, buildPaths, crystalDeposit, drawPerson, drawRoad, roadTiles, roadsReady, depthB, drawAstronaut, drawBoulder, drawLamp, drawPaths, MOONISO, MT } from '../art/ground';
-import { collectLights, drawDrone, drawRover, drawShip, missionPos, roverFrame } from '../art/units';
+import { collectLights, drawDrone, droneLeft, dronePic, drawRover, drawShip, missionPos, roverFrame } from '../art/units';
 
 /* ---------- render: the Phaser stage (src/render/stage.ts), fed by the procedural art above ----------
    Buildings, rocks, lamps, colonists, rovers, drones and the ship are drawn once into textures with the
@@ -118,7 +118,10 @@ const rockKey=(x,y,k)=>{const key='rock'+x+','+y+','+k;if(!BOX.has(key)){const[s
    at 38 rad/s repeats every PI/38 s); the boss's ring of lights, looped over 3 s (a small jump at the seam) */
 const RF=6,DF={scout:[4,Math.PI/38],heavy:[4,Math.PI/38],lancer:[4,Math.PI/38],siege:[4,Math.PI/38],boss:[24,3]};
 const roverKey=(v,t)=>{const{ax,dir}=roverFrame(v);return'rover'+(ax?'x':'y')+dir+(v.wait<=0?'m'+Math.floor(t*36/TAU*RF)%RF:'')};
-const droneKey=(d,t)=>{const[F,T]=DF[d.kind];return'drone'+d.kind+Math.floor(t/T*F)%F};
+/* a painted drone is one picture per side it flies to, baked once its picture is in */
+const droneKey=(d,t)=>{if(dronePic(d.kind)){const l=droneLeft(d),key='dpic'+d.kind+(l?'l':'r'),z=droneZ(d);
+    if(!BOX.has(key))bakeOnce(key,{x:-52,y:-z-38,w:124,h:z+50},()=>drawDrone({x:0,y:0,kind:d.kind,size:d.size,ang:l?Math.PI:0,bob:0,flash:0,hp:1,max:1},0));return key}
+  const[F,T]=DF[d.kind];return'drone'+d.kind+Math.floor(t/T*F)%F};
 /* a painted colonist once its picture is in, facing the way it walks; it bobs a little in step */
 const pedKey=c=>{const im=PEOPLE[(c.p??0)%16];if(!im.complete||!im.naturalWidth)return null;const f=(c.tx+.5-c.x)-(c.ty+.5-c.y)>0,key='ped'+(c.p??0)%16+(f?'r':'');
   if(!BOX.has(key)){const w=im.naturalWidth*PH/im.naturalHeight;bakeOnce(key,{x:-w/2-1,y:-PH-1,w:w+2,h:PH+2},()=>drawPerson((c.p??0)%16,f))}return key};

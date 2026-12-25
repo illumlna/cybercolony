@@ -11,6 +11,7 @@ import ship1 from '../assets/ships/ship1.webp';
 import ship2 from '../assets/ships/ship2.webp';
 import ship3 from '../assets/ships/ship3.webp';
 import ship4 from '../assets/ships/ship4.webp';
+import scoutUrl from '../assets/drones/scout.webp';
 
 export function collectLights(t){
   const L=[],G=[];
@@ -110,10 +111,18 @@ export function drawRover(v,t){
 }
 
 /* ---------- drones, missiles, ships ---------- */
+/* painted drones: w = width in world pixels. The pictures face right, so they are mirrored to fly left; kinds without one are drawn below */
+const dpic=(src,w)=>{const img=new Image();img.src=src;return{img,w}};
+const DPICS={scout:dpic(scoutUrl,38)};
+export const dronePic=kind=>{const p=DPICS[kind];return p&&p.img.complete&&p.img.naturalWidth?p:null};
+export const droneLeft=d=>Math.cos(d.ang||0)<Math.sin(d.ang||0);
 export function drawDrone(d,t){
   const k=d.size,z=droneZ(d)+Math.sin(d.bob)*3*(d.kind==='boss'?.5:1);const[x,y]=P(d.x,d.y,z);const[sx,sy]=P(d.x,d.y);
   app.ctx.fillStyle='rgba(40,12,6,.25)';app.ctx.beginPath();app.ctx.ellipse(sx+z*.35,sy+2,11*k,4.5*k,0,0,TAU);app.ctx.fill();
-  if(d.kind==='boss'){
+  const pic=dronePic(d.kind);
+  if(pic){const h=pic.w*pic.img.naturalHeight/pic.img.naturalWidth;
+    app.ctx.save();app.ctx.translate(x,y);if(droneLeft(d))app.ctx.scale(-1,1);app.ctx.imageSmoothingQuality='high';app.ctx.drawImage(pic.img,-pic.w/2,-h/2,pic.w,h);app.ctx.restore();
+  }else if(d.kind==='boss'){
     app.ctx.fillStyle='#22252c';app.ctx.beginPath();app.ctx.ellipse(x,y+3,26,9,0,0,TAU);app.ctx.fill();
     app.ctx.fillStyle=lg([x-32,y],[x+32,y],[[0,'#4b505b'],[.3,'#d3d8de'],[.5,'#8a909a'],[1,'#2e323a']]);app.ctx.beginPath();app.ctx.ellipse(x,y,32,10,0,0,TAU);app.ctx.fill();app.ctx.strokeStyle='rgba(0,0,0,.4)';app.ctx.lineWidth=1;app.ctx.stroke();
     app.ctx.strokeStyle='rgba(255,255,255,.25)';app.ctx.beginPath();app.ctx.ellipse(x,y-1,24,7,0,Math.PI,TAU);app.ctx.stroke();
