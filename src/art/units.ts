@@ -12,6 +12,7 @@ import ship2 from '../assets/ships/ship2.webp';
 import ship3 from '../assets/ships/ship3.webp';
 import ship4 from '../assets/ships/ship4.webp';
 import scoutUrl from '../assets/drones/scout.webp';
+import siegeUrl from '../assets/drones/siege.webp';
 import lancerUrl from '../assets/drones/lancer.webp';
 import heavyUrl from '../assets/drones/heavy.webp';
 
@@ -115,7 +116,7 @@ export function drawRover(v,t){
 /* ---------- drones, missiles, ships ---------- */
 /* painted drones: w = width in world pixels. The pictures face right, so they are mirrored to fly left; kinds without one are drawn below */
 const dpic=(src,w)=>{const img=new Image();img.src=src;return{img,w}};
-const DPICS={scout:dpic(scoutUrl,38),heavy:dpic(heavyUrl,52),lancer:dpic(lancerUrl,46)};
+const DPICS={scout:dpic(scoutUrl,38),heavy:dpic(heavyUrl,52),lancer:dpic(lancerUrl,46),siege:dpic(siegeUrl,72)};
 export const dronePic=kind=>{const p=DPICS[kind];return p&&p.img.complete&&p.img.naturalWidth?p:null};
 export const droneLeft=d=>Math.cos(d.ang||0)<Math.sin(d.ang||0);
 export function drawDrone(d,t){
