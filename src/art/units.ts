@@ -16,6 +16,9 @@ import bossUrl from '../assets/drones/boss.webp';
 import siegeUrl from '../assets/drones/siege.webp';
 import lancerUrl from '../assets/drones/lancer.webp';
 import heavyUrl from '../assets/drones/heavy.webp';
+import roverUrl from '../assets/cars/rover.webp';
+import racerUrl from '../assets/cars/racer.webp';
+import hoverUrl from '../assets/cars/hover.webp';
 
 export function collectLights(t){
   const L=[],G=[];
@@ -41,7 +44,8 @@ export function collectLights(t){
   const A=area();for(const[x,y]of[[A.a,A.a],[A.b,A.a],[A.b,A.b],[A.a,A.b]]){if(Math.floor(t*1.5+x)%2){const p=P(x,y,12);add(p,3,[255,70,70],1,G);add(p,18,[255,70,70],.5)}}
   for(const d of app.drones){const z=droneZ(d);add(P(d.x,d.y,0),30*d.size,[255,90,90],.4);add(P(d.x,d.y,z),5*d.size,[255,60,70],1,G);add(P(d.x,d.y,z),26*d.size,[255,60,70],.6)}
   for(const m of app.missiles){const p=P(m.x,m.y,m.z);add(p,34,[255,190,110],.9);add(p,5,[255,220,160],1,G)}
-  for(const v of app.rovers){const{pt}=roverFrame(v);add(P(...pt(.42,0),2),30,[255,244,220],.7);add(P(...pt(.21,0),4.6),2.2,[255,250,235],1,G);add(P(...pt(-.21,0),4.6),9,[255,60,70],.5)}
+  for(const v of app.rovers){const{pt}=carFace(v);if(carPic(v)){add(P(...pt(.34,0),2),24,[255,244,220],.7);add(P(...pt(.16,0),3),1.8,[255,250,235],1,G);add(P(v.x,v.y,2),12,[90,225,235],.6);continue}
+    add(P(...pt(.42,0),2),30,[255,244,220],.7);add(P(...pt(.21,0),4.6),2.2,[255,250,235],1,G);add(P(...pt(-.21,0),4.6),9,[255,60,70],.5)}
   for(const f of app.fx){
     if(f.k==='flash'){const c=f.c||[255,215,160];add(P(f.x,f.y,f.z),160*f.r,c,Math.min(1,f.t*6))}
     else if(f.k==='fire')add(P(f.x,f.y,f.z),120*f.r*3,[255,140,50],.9*f.t/f.max);
@@ -61,7 +65,7 @@ export function updAmbient(dt){
   for(let i=app.devils.length-1;i>=0;i--){const d=app.devils[i];d.life+=dt;d.x+=d.vx*dt+Math.sin(d.life*.7)*.2*dt;d.y+=d.vy*dt+Math.cos(d.life*.6)*.2*dt;if(d.life>d.max)app.devils.splice(i,1)}
   // one rover per few buildings drives between them
   const want=Math.min(4,Math.floor(app.S.b.filter(b=>b.state==='active').length/4));
-  while(app.rovers.length<want){const b=app.S.b[Math.floor(Math.random()*app.S.b.length)];app.rovers.push({x:b.gx-.4,y:b.gy+.5,tx:b.gx,ty:b.gy,a:0,wait:Math.random()*3})}
+  while(app.rovers.length<want){const b=app.S.b[Math.floor(Math.random()*app.S.b.length)];app.rovers.push({x:b.gx-.4,y:b.gy+.5,tx:b.gx,ty:b.gy,a:0,k:app.rovers.length%CARS.length,wait:Math.random()*3})}
   app.rovers.length=Math.max(0,Math.min(app.rovers.length,want));
   for(const v of app.rovers){
     if(v.wait>0){v.wait-=dt;continue}
@@ -70,7 +74,7 @@ export function updAmbient(dt){
       v.tx=side===0?b.gx-.35:side===1?b.gx+s+.35:b.gx+Math.random()*s;v.ty=side===2?b.gy-.35:side===3?b.gy+s+.35:b.gy+Math.random()*s;
       if(side<2)v.ty=b.gy+Math.random()*s;v.wait=1+Math.random()*3;continue}
     // drive along one axis at a time, like a road grid
-    if(Math.random()<dt*6){const{pt}=roverFrame(v);const[px,py]=pt(-.24,(Math.random()-.5)*.2);app.fx.push({k:'smoke',x:px,y:py,z:1,t:.9,max:.9,r:.04,g:.06,c:[205,150,115],rise:3})}
+    if(!(CARS[v.k]?.hover&&carPic(v))&&Math.random()<dt*6){const{pt}=roverFrame(v);const[px,py]=pt(-.24,(Math.random()-.5)*.2);app.fx.push({k:'smoke',x:px,y:py,z:1,t:.9,max:.9,r:.04,g:.06,c:[205,150,115],rise:3})}
     if(Math.abs(dx)>.05){v.x+=Math.sign(dx)*Math.min(Math.abs(dx),.9*dt);v.a=dx>0?0:Math.PI}else{v.y+=Math.sign(dy)*Math.min(Math.abs(dy),.9*dt);v.a=dy>0?Math.PI/2:-Math.PI/2}
   }
 }
@@ -85,6 +89,15 @@ function drawDevil(d,t){
 }
 export function roverFrame(v){const ax=Math.abs(Math.cos(v.a))>.5,dir=ax?Math.sign(Math.cos(v.a))||1:Math.sign(Math.sin(v.a))||1;
   return{ax,dir,pt:(f,sd)=>ax?[v.x+f*dir,v.y+sd]:[v.x+sd,v.y+f*dir]}}
+/* the painted cars: w is the drawn width, (ax, ay) the ground point between the wheels as a share of the picture. They are
+   painted coming toward the viewer, down left; mirrored for the other road. There are no back views, so up the screen they reverse */
+const car=(src,w,ax,ay,hover=false)=>{const img=new Image();img.src=src;return{img,w,ax,ay,hover}};
+export const CARS=[car(roverUrl,15,.49,.78),car(racerUrl,16,.5,.74),car(hoverUrl,16,.48,.75,true)];
+export const carPic=v=>{const c=CARS[v.k];return c&&c.img.complete&&c.img.naturalWidth?c:null};
+/* the way the front of a car points, for its lights: the drawn rover turns fully, a painted one always faces the viewer */
+export function carFace(v){return roverFrame(carPic(v)?{...v,a:roverFrame(v).ax?0:Math.PI/2}:v)}
+export function drawCar(c,right){const h=c.w*c.img.naturalHeight/c.img.naturalWidth;
+  app.ctx.save();if(right)app.ctx.scale(-1,1);app.ctx.imageSmoothingQuality='high';app.ctx.drawImage(c.img,-c.w*c.ax,-h*c.ay,c.w,h);app.ctx.restore()}
 export function drawRover(v,t){
   const{ax,dir,pt}=roverFrame(v),L=.2,W=.11,moving=v.wait<=0;
   const box=(f0,f1,s0,s1)=>{const a=pt(f0,s0),b=pt(f1,s1);return[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])]};

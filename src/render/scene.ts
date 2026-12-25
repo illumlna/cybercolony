@@ -8,7 +8,7 @@ import { WORLD, area, dayInfo, maxHp, occAt, stormLeft } from '../game/colony';
 import { TEAL, TH, blackout, hex, poly } from '../art/kit';
 import { HQSTYLES, PICS, picOf, fitSig, pstyles, HSTYLES, drawBuilding, drawShadow, links, upTime } from '../art/buildings';
 import { PEOPLE, PH, buildPaths, crystalDeposit, drawPerson, drawRoad, roadTiles, roadsReady, depthB, drawAstronaut, drawBoulder, drawLamp, drawPaths, MOONISO, MT } from '../art/ground';
-import { collectLights, drawDrone, droneLeft, dronePic, drawRover, drawShip, missionPos, roverFrame } from '../art/units';
+import { carFace, carPic, collectLights, drawCar, drawDrone, droneLeft, dronePic, drawRover, drawShip, missionPos, roverFrame } from '../art/units';
 
 /* ---------- render: the Phaser stage (src/render/stage.ts), fed by the procedural art above ----------
    Buildings, rocks, lamps, colonists, rovers, drones and the ship are drawn once into textures with the
@@ -117,7 +117,9 @@ const rockKey=(x,y,k)=>{const key='rock'+x+','+y+','+k;if(!BOX.has(key)){const[s
 /* animation frames: rover wheels (3 spokes turning at 12 rad/s repeat every TAU/36 s); drone rotors (a 2-blade line
    at 38 rad/s repeats every PI/38 s); the boss's ring of lights, looped over 3 s (a small jump at the seam) */
 const RF=6,DF={scout:[4,Math.PI/38],heavy:[4,Math.PI/38],lancer:[4,Math.PI/38],siege:[4,Math.PI/38],boss:[24,3]};
-const roverKey=(v,t)=>{const{ax,dir}=roverFrame(v);return'rover'+(ax?'x':'y')+dir+(v.wait<=0?'m'+Math.floor(t*36/TAU*RF)%RF:'')};
+const roverKey=(v,t)=>{const{ax,dir}=roverFrame(v),c=carPic(v);
+  if(c){const key='car'+v.k+(ax?'r':'l');bakeOnce(key,{x:-12,y:-18,w:24,h:26},()=>drawCar(c,ax));return key}
+  return'rover'+(ax?'x':'y')+dir+(v.wait<=0?'m'+Math.floor(t*36/TAU*RF)%RF:'')};
 /* a painted drone is one picture per side it flies to, baked once its picture is in */
 const droneKey=(d,t)=>{if(dronePic(d.kind)){const l=droneLeft(d),key='dpic'+d.kind+(l?'l':'r'),z=droneZ(d);
     if(!BOX.has(key))bakeOnce(key,{x:-62,y:-z-46,w:136,h:z+64},()=>drawDrone({x:0,y:0,kind:d.kind,size:d.size,ang:l?Math.PI:0,bob:0,flash:0,hp:1,max:1},0));return key}
@@ -135,7 +137,7 @@ function badgeSpot(b){const s=DEF[b.type].size,d=depthB(b);
 /* what casts a shadow at night: path lamps, rover headlights and lit buildings. [x, y, reach, strength, owner] */
 function nightCasters(){const out=[];
   for(const[x,y]of buildPaths().lamps){const p=P(x,y);out.push([p[0]+3,p[1]-2,60,.9])}
-  for(const v of app.rovers){const{pt}=roverFrame(v),p=P(...pt(.42,0));out.push([p[0],p[1],70,.8,v])}
+  for(const v of app.rovers){const{pt}=carFace(v),p=P(...pt(.42,0));out.push([p[0],p[1],70,.8,v])}
   for(const b of app.S.b)if(b.state==='active'){const s=DEF[b.type].size,p=P(b.gx+s/2,b.gy+s/2);out.push([p[0],p[1],36+34*s,.5])}
   return out}
 /* a soft shadow on the ground under a moving thing: from the sun by day, from the strongest nearby light at night */
@@ -206,7 +208,7 @@ export function render(t){
     if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
     else if(it[1]===1){const k=rockKey(it[2],it[3],it[4]),b=BOX.get(k);app.stage.img(tx(k),b.x,b.y,dp,{w:b.w,h:b.h})}
     else if(it[1]===2){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,3,it[2],casters,D.dark);const pk=pedKey(it[2]);occ.push(pk?spr(pk,x,y-Math.abs(Math.sin(t*9+it[2].x*5))*.8,dp):spr(astroKey(it[2],t),x,y,dp))}
-    else if(it[1]===3){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,13,it[2],casters,D.dark);occ.push(spr(roverKey(it[2],t),x,y,dp))}
+    else if(it[1]===3){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,carPic(it[2])?8:13,it[2],casters,D.dark);occ.push(spr(roverKey(it[2],t),x,y,dp))}
     else if(it[1]===5){const[x,y]=P(it[2][0],it[2][1]);spr('lamp',x,y,dp)}
     else devil(it[2],t,dp);
   });
