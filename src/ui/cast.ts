@@ -4,9 +4,10 @@ import tavi from '../assets/cast/tavi.webp';
 import kade from '../assets/cast/kade.webp';
 import eng from '../assets/cast/eng.webp';
 import ctrl from '../assets/cast/ctrl.webp';
+import chief from '../assets/cast/chief.webp';
 
 /** painted portraits (#109-#112) replace the drawn bust; one picture for every mood */
-const PICS: Record<string, string> = { tavi, kade, eng, ctrl };
+const PICS: Record<string, string> = { tavi, kade, eng, ctrl, chief };
 
 interface Bust {
   skin: string; hair: string; style: 'puff' | 'undercut' | 'bald' | 'slick' | 'bun' | 'crop';
