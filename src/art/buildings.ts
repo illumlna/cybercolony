@@ -381,12 +381,12 @@ const pic=(src,k,ax,ay,sy=1)=>{const img=new Image();img.src=src;return{img,k,ax
 const at=(src,w,h,size=1)=>pic(src,68*size/w,w/2,h-w/4);
 /* the Helix Tower: its slab is 868 px across, centred at 433, 893.5, and seen steep (edges slope .605), so it is squashed to lie
    flat like the streets; it ends exactly at its tiles' edges (128 px before HQK) */
-/* the Habitat and the Depot (storage) sit where the owner placed them with Fit picture, a little smaller than their tile */
+/* the Habitat, the Depot (storage), the Ice Extractor and the Solar Panels sit where the owner placed them with Fit picture, a little smaller than their tiles */
 /* the Shield Generator and the Terraformer (#106, #107) are seen a little steep too (slopes .55-.6): squashed the same way */
 export const PICS={hq:pic(hqUrl,128/868,433,893.5,.5/.605),hacker:pic(hackerUrl,68/642,320,306.7,.5/.5485),drill:pic(drillUrl,68/642,320,306.7,.5/.5485),mine:pic(mineUrl,68/642,320,306.7,.5/.5485),
   hangar:pic(hangarUrl,136/1156,576,432,.5/.5485),spaceport:at(spaceportUrl,960,721,2),
-  extractor:pic(extractorUrl,68/642,320,306.7,.5/.5485),lab:at(labUrl,640,575),habitat:pic(habitat2Url,.1002,319.5,448.6,.929),greenhouse:pic(greenhouseUrl,68/642,320,306.7,.5/.5485),
-  bank:pic(bankUrl,68/640,319.8,363.3,.5/.5301),shieldgen:pic(shieldgenUrl,68/640,323,425,.5/.56),solar:pic(solarUrl,68/642,320,306.7,.5/.5485),fashion:at(fashionUrl,640,465),
+  extractor:pic(extractorUrl,.0998,320,306.7,.912),lab:at(labUrl,640,575),habitat:pic(habitat2Url,.1002,319.5,448.6,.929),greenhouse:pic(greenhouseUrl,68/642,320,306.7,.5/.5485),
+  bank:pic(bankUrl,68/640,319.8,363.3,.5/.5301),shieldgen:pic(shieldgenUrl,68/640,323,425,.5/.56),solar:pic(solarUrl,.0998,320,306.7,.912),fashion:at(fashionUrl,640,465),
   turret:pic(turretUrl,68/642,320,306.7,.5/.5485),storage:pic(storageUrl,.1002,319.5,337.7,.84),railgun:pic(railgunUrl,68/642,320,306.7,.5/.5485),missile:pic(missileUrl,68/642,320,306.7,.5/.5485),
   terraform:pic(terraformUrl,136/960,480,410,.5/.6),ring:pic(ringUrl,133/960,480,452),reactor:at(reactorUrl,960,968,2),
   elevator:at(elevatorUrl,960,1048,2),gate:at(gateUrl,960,709,2),mirror:at(mirrorUrl,960,742,2)};
