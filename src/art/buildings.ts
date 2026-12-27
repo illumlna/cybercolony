@@ -24,6 +24,7 @@ import bankUrl from '../assets/buildings/bank.webp';
 import shieldgenUrl from '../assets/buildings/shieldgen.webp';
 import shieldgen2Url from '../assets/buildings/shieldgen2.webp';
 import solarUrl from '../assets/buildings/solar.webp';
+import solar2Url from '../assets/buildings/solar2.webp';
 import fashionUrl from '../assets/buildings/fashion.webp';
 import ringUrl from '../assets/buildings/ring.webp';
 import reactorUrl from '../assets/buildings/reactor.webp';
@@ -395,14 +396,17 @@ export const PICS={hq:pic(hqUrl,128/868,433,893.5,.5/.605),hacker:pic(hackerUrl,
 /* the pictures from issues #3-#6 stand on plain square slabs that fill their tiles: the 1x1 ones are 639.5 px across and seen at slope .538,
    the HQ's is 831 px across, centred at 423.4, 929.9, slope .566 */
 const slab1=(src,ay)=>pic(src,68/639.5,319.5,ay,.5/.538);
-export const ALTS={hq:[pic(hq2Url,62/500,432,960,.5/.575),pic(hq3Url,128/831,423.4,929.9,.5/.5663)],extractor:[slab1(extractor2Url,399.6)],drill:[at(drill2Url,640,454)],elevator:[at(elevator2Url,960,910,2)],hacker:[at(hacker2Url,640,625),slab1(hacker3Url,512.6)],spaceport:[at(spaceport2Url,960,721,2)],ring:[at(ring2Url,960,965,2),at(ring3Url,960,705,2)],mine:[pic(mine2Url,68/640,319.6,274.8,.5/.5953)],shieldgen:[pic(shieldgen2Url,68/640,318,396,.5/.55)]};
+export const ALTS={solar:[pic(solar2Url,64/640,319.2,341.6,.5/.5955)],hq:[pic(hq2Url,62/500,432,960,.5/.575),pic(hq3Url,128/831,423.4,929.9,.5/.5663)],extractor:[slab1(extractor2Url,399.6)],drill:[at(drill2Url,640,454)],elevator:[at(elevator2Url,960,910,2)],hacker:[at(hacker2Url,640,625),slab1(hacker3Url,512.6)],spaceport:[at(spaceport2Url,960,721,2)],ring:[at(ring2Url,960,965,2),at(ring3Url,960,705,2)],mine:[pic(mine2Url,68/640,319.6,274.8,.5/.5953)],shieldgen:[pic(shieldgen2Url,68/640,318,396,.5/.55)]};
 /* every painted building can still be switched back to its canvas drawing: style 'classic' (the HQ picks among its designs) */
-export const pstyles=type=>[{id:'painted',n:'New'},...(ALTS[type]||[]).map((_,i)=>({id:'alt'+(i+1),n:'New '+(i+2)})),...(type==='gate'?[]:[{id:'classic',n:'Classic'}])]; // the Star Gate has no canvas drawing
+/* the design a building has until its owner picks one; the Solar Panels' newest picture is 'alt1', so fits saved for the first one stay with that */
+const DEFSTYLE={solar:'alt1'};
+export const styleId=b=>b.type==='habitat'?habStyleId(b):b.style||DEFSTYLE[b.type]||'painted';
+export const pstyles=type=>[...(type==='solar'?[{id:'alt1',n:'New'},{id:'painted',n:'New 2'}]:[{id:'painted',n:'New'},...(ALTS[type]||[]).map((_,i)=>({id:'alt'+(i+1),n:'New '+(i+2)}))]),...(type==='gate'?[]:[{id:'classic',n:'Classic'}])]; // the Star Gate has no canvas drawing
 /* habitats pick among HSTYLES and the HQ among HQSTYLES: their pictures are the default ('alt1', 'helix') and the ALTS ('alt1', ...) */
 const drawn=st=>!st.startsWith('alt');
-export const basePic=b=>(b.type==='hq'?hqStyle(b)!=='helix'&&drawn(hqStyle(b)):b.type==='habitat'?drawn(habStyleId(b)):b.style==='classic')?null:(b.style||'').startsWith('alt')&&ALTS[b.type]?.[b.style.slice(3)-1]||PICS[b.type];
+export const basePic=b=>(b.type==='hq'?hqStyle(b)!=='helix'&&drawn(hqStyle(b)):b.type==='habitat'?drawn(habStyleId(b)):b.style==='classic')?null:styleId(b).startsWith('alt')&&ALTS[b.type]?.[styleId(b).slice(3)-1]||PICS[b.type];
 // picOf also applies the owner's fit for that design (see fit.ts)
-export const designId=b=>b.type==='hq'?hqStyle(b):b.type==='habitat'?habStyleId(b):b.style||'painted';
+export const designId=b=>b.type==='hq'?hqStyle(b):styleId(b);
 export const fitSig=b=>{const f=fits[fitKey(b.type,designId(b))];return f?f.k+','+f.ax+','+f.ay+','+f.sy:''}; // so only buildings of the fitted design redraw
 export const picOf=b=>{const p=basePic(b),f=p&&fits[fitKey(b.type,designId(b))];return f?{...p,...f}:p};
 /* draws the building's picture; false when it has none */

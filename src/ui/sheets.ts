@@ -12,7 +12,7 @@ import { $, P, cam, closeSheet, fmt, fmtT, sheet, toast } from '../game/env';
 import { esc } from './esc';
 import { ICON, costHTML } from './icons';
 import { QUESTS, bCost, canPay, caps, fleetPower, has, hooks, hq, labB, labSpeed, launch, lootOf, maxHp, maxLvl, pay, repCost, save, sector, sparkle, techCount, techState, upCost } from '../game/colony';
-import { HQSTYLES, HSTYLES, PICS, habStyleId, hqStyle, picOf, pstyles, upTime } from '../art/buildings';
+import { HQSTYLES, HSTYLES, PICS, designId, habStyleId, hqStyle, picOf, pstyles, upTime } from '../art/buildings';
 import { openFit } from './fit';
 import { THUMB } from '../render/scene';
 import { startMove, startPlacing } from '../game/placing';
@@ -96,7 +96,7 @@ function prodText(b){
 }
 function unlocks(n){const out=ORDER.filter(k=>DEF[k].reqHQ===n).map(k=>DEF[k].name);out.push('level '+Math.min(MAXL,n+1)+' buildings');if(n<=5||n>10)out.push('more land');return out.join(', ')}
 function hqNote(b){return`<span class="muted"><b style="color:var(--gold)">${RANKS[b.lvl-1]}</b>${b.lvl<MAXL?' · next level unlocks '+unlocks(b.lvl+1):' · top colony level'}${STORY[b.lvl]?'<br>'+STORY[b.lvl]:''}</span>`}
-function designPicker(b){const hqb=b.type==='hq',hab=b.type==='habitat',list=hqb?HQSTYLES:hab?HSTYLES:pstyles(b.type),cur=hqb?hqStyle(b):hab?habStyleId(b):b.style||'painted',key=b.type+':';return`<h4 class="sec">Design</h4><div class="stys${hqb?' hq':''}">${list.map(H=>`<button class="sty${cur===H.id?' on':''}" data-sty="${H.id}" aria-pressed="${cur===H.id}"><img src="${THUMB[key+H.id]}" alt=""><span>${H.n}</span></button>`).join('')}</div>${!hab?'':'<button class="b2 ghost" id="styAll" style="margin-top:8px">Use this design for all habitats</button>'}`}
+function designPicker(b){const hqb=b.type==='hq',hab=b.type==='habitat',list=hqb?HQSTYLES:hab?HSTYLES:pstyles(b.type),cur=designId(b),key=b.type+':';return`<h4 class="sec">Design</h4><div class="stys${hqb?' hq':''}">${list.map(H=>`<button class="sty${cur===H.id?' on':''}" data-sty="${H.id}" aria-pressed="${cur===H.id}"><img src="${THUMB[key+H.id]}" alt=""><span>${H.n}</span></button>`).join('')}</div>${!hab?'':'<button class="b2 ghost" id="styAll" style="margin-top:8px">Use this design for all habitats</button>'}`}
 export function openInfo(b){
   app.sheetMode='info';const d=DEF[b.type];
   const st=b.state==='building'?'Under construction':b.state==='repair'?'Being repaired':b.state==='damaged'?'Knocked out, needs repair':b.upg>0?'Upgrading to level '+(b.lvl+1):(d.prod&&b.type!=='hq'&&(app.S.fe<1||app.S.fw<1))?'Running slow: '+(app.S.fe<1?'not enough power':'not enough workers'):'Working';
