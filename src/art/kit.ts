@@ -74,22 +74,6 @@ export function dome(cx,cy,r,z,tint,ribs){
     app.ctx.restore()}
   app.ctx.fillStyle='rgba(255,255,255,.55)';app.ctx.beginPath();app.ctx.ellipse(x-rx*.38,y-hz*.55,rx*.18,hz*.1,-.7,0,TAU);app.ctx.fill();
 }
-/* panelled geodesic dome: rings of white panels, each with an inset hexagonal window, some lit. Light from the upper left, back panels culled */
-export function geodome(cx,cy,R,z,seed){
-  const H=R*HW*1.414*.85,pt=(f,a)=>P(cx+R*Math.cos(f)*Math.cos(a),cy+R*Math.cos(f)*Math.sin(a),z+H*Math.sin(f));
-  const rings=[[0,.42,11],[.42,.84,9],[.84,1.22,6]],rr=rng(seed),fs=[];
-  rings.forEach(([f0,f1,n],ri)=>{const off=ri%2?Math.PI/n:0;for(let j=0;j<n;j++){const a0=off+j*TAU/n,a1=a0+TAU/n,fm=(f0+f1)/2,am=(a0+a1)/2;
-    fs.push({q:[pt(f0,a0),pt(f0,am),pt(f0,a1),pt(f1,a1),pt(f1,am),pt(f1,a0)],f:fm,a:am,lit:rr()<.45})}});
-  {const f=1.22,n=6,q=[];for(let j=0;j<n;j++)q.push(pt(f,j*TAU/n));fs.push({q,f:Math.PI/2,a:0,lit:rr()<.6,cap:true})}
-  const vis=e=>Math.cos(e.f)*(Math.cos(e.a)+Math.sin(e.a))*.7+Math.sin(e.f)*.8;
-  for(const e of fs.filter(e=>vis(e)>.02).sort((a,b)=>vis(a)-vis(b))){
-    const nx=Math.cos(e.f)*Math.cos(e.a),ny=Math.cos(e.f)*Math.sin(e.a),nz=Math.sin(e.f),lam=clamp(.62+.42*(-.35*nx+.7*ny+.6*nz),.38,1);
-    poly(e.q,mixC('#ffffff','#9aa6ae',1-lam),'rgba(120,132,142,.45)');
-    const c=e.q.reduce((m,p)=>[m[0]+p[0]/e.q.length,m[1]+p[1]/e.q.length],[0,0]),w=e.q.map(p=>[c[0]+(p[0]-c[0])*.5,c[1]+(p[1]-c[1])*.5]);
-    if(e.lit){poly(w,lg(w[0],w[3]||w[2],[[0,'#ecfbff'],[1,'#7fd3f5']]),'rgba(40,110,150,.45)');litQ(w)}
-    else poly(w,mixC('#9fd4ec','#3f7fa6',1-lam),'rgba(30,70,100,.45)');
-  }
-}
 export function pad(x0,y0,x1,y1){patio(x0,y0,x1,y1);return;prism(x0,y0,x1,y1,0,2,'#cfccc6','#aaa59d','#8f8a83',{noEdge:true});
   app.ctx.strokeStyle='rgba(80,70,60,.25)';app.ctx.lineWidth=.6;app.ctx.beginPath();const m=(x0+x1)/2,n=(y0+y1)/2;let a=P(m,y0,2),b=P(m,y1,2);app.ctx.moveTo(a[0],a[1]);app.ctx.lineTo(b[0],b[1]);a=P(x0,n,2);b=P(x1,n,2);app.ctx.moveTo(a[0],a[1]);app.ctx.lineTo(b[0],b[1]);app.ctx.stroke()}
 function unit(x,y,z,w){prism(x,y,x+w,y+w,z,w*16,'#dfe3e2','#c3c9ca','#9fa8ab');const[c,d]=P(x+w/2,y+w/2,z+w*16);app.ctx.fillStyle='#55606a';app.ctx.beginPath();app.ctx.ellipse(c,d,w*14,w*7,0,0,TAU);app.ctx.fill()}

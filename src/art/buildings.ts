@@ -19,7 +19,6 @@ import spaceportUrl from '../assets/buildings/spaceport.webp';
 import extractorUrl from '../assets/buildings/extractor.webp';
 import labUrl from '../assets/buildings/lab.webp';
 import terraformUrl from '../assets/buildings/terraform.webp';
-import habitatUrl from '../assets/buildings/habitat.webp';
 import greenhouseUrl from '../assets/buildings/greenhouse.webp';
 import bankUrl from '../assets/buildings/bank.webp';
 import shieldgenUrl from '../assets/buildings/shieldgen.webp';
@@ -42,7 +41,7 @@ import spaceport2Url from '../assets/buildings/spaceport2.webp';
 import ring2Url from '../assets/buildings/ring2.webp';
 import ring3Url from '../assets/buildings/ring3.webp';
 import mine2Url from '../assets/buildings/mine2.webp';
-import { AMBER, BLUEN, GR1, GR2, GR3, GREENN, NEONC, OUT, PINKN, PURPN, SH_H, TEAL, W1, W2, W3, WARM, cyl, dome, extrude, faces, geodome, glassBand, lattice, lg, line, litQ, mix, mixC, neon, neonArc, neonEdges, ngon, oct, pad, patio, poly, prism, ring, rrect, winL } from './kit';
+import { AMBER, BLUEN, GR1, GR2, GR3, GREENN, NEONC, OUT, PINKN, PURPN, SH_H, TEAL, W1, W2, W3, WARM, cyl, dome, extrude, faces, glassBand, lattice, lg, line, litQ, mix, mixC, neon, neonArc, neonEdges, ngon, oct, pad, patio, poly, prism, ring, rrect, winL } from './kit';
 
 export function bHeight(b){return b.type==='hq'?HQK*height(b):height(b)}
 function height(b){const L=b.lvl,s=DEF[b.type].size;
@@ -65,7 +64,9 @@ function shadow(b,cast){
 }
 
 /* ---------- habitat designs inspired by modern cantilever villas ---------- */
-export const HSTYLES=[{id:'painted',n:'Painted'},{id:'alt1',n:'Painted 2'},{id:'dome',n:'Geo Dome'},{id:'villa',n:'Cantilever Villa'},{id:'pebble',n:'Pebble Stack'},{id:'terrace',n:'Terrace Tower'},{id:'classic',n:'Classic'}];
+export const HSTYLES=[{id:'alt1',n:'Painted'},{id:'villa',n:'Cantilever Villa'},{id:'pebble',n:'Pebble Stack'},{id:'terrace',n:'Terrace Tower'},{id:'classic',n:'Classic'}];
+/* a habitat without a design, or with one that is gone (the first picture 'painted', the Geo Dome 'dome'), gets the picture */
+export const habStyleId=b=>HSTYLES.some(H=>H.id===b.style)?b.style:'alt1';
 /* warm-lit glass on every visible face, split by slim dark mullions */
 export function warmFaces(pts,z0,z1,step,seed){
   for(const f of faces(pts)){const len=Math.hypot(f.b[0]-f.a[0],f.b[1]-f.a[1]);const n=Math.max(1,Math.round(len/(step||.2)));
@@ -161,16 +162,6 @@ function roofDeck(R,z,L,b,t){
 function habStyle(st,b,t){const tx0=app.TEX;app.TEX=false;try{habStyle0(st,b,t)}finally{app.TEX=tx0}}
 function habStyle0(st,b,t){
   const s=1,x0=b.gx,y0=b.gy,x1=x0+1,y1=y0+1,cx=x0+.5,cy=y0+.5,L=b.lvl;
-  if(st==='dome'){
-    patio(x0+.04,y0+.04,x1-.04,y1-.04);
-    const R=.36+Math.min(L,6)*.01;
-    cyl(cx,cy,R+.02,1.6,3.4,'#e4e0da','#b9b2a8');ring(cx,cy,R+.025,3.2,TEAL);
-    geodome(cx,cy,R,5,b.id*7+L);
-    // airlock module toward the viewer
-    prism(cx+.06,y1-.2,cx+.3,y1-.06,1.6,6,W1,W2,W3);winL(cx+.1,cx+.26,y1-.06,2.6,5.6,true);
-    if(L>=3){const r2=.13;cyl(x0+.2,y0+.2,r2+.01,1.6,2.4,'#e4e0da','#b9b2a8');geodome(x0+.2,y0+.2,r2,4,b.id*13)}
-    lounge(x1-.16,y0+.22,1.6,2.6);
-    return}
   if(st==='villa'){
     patio(x0+.04,y0+.04,x1-.04,y1-.04);
     const fl=Math.min(L,4);
@@ -390,13 +381,13 @@ const pic=(src,k,ax,ay,sy=1)=>{const img=new Image();img.src=src;return{img,k,ax
 const at=(src,w,h,size=1)=>pic(src,68*size/w,w/2,h-w/4);
 /* the Helix Tower: its slab is 868 px across, centred at 433, 893.5, and seen steep (edges slope .605), so it is squashed to lie
    flat like the streets; it ends exactly at its tiles' edges (128 px before HQK) */
-/* the Habitat (#103): its slab is 644 px across, centred at 319, 442, and seen a little steep (edges slope .563), so squashed too */
+/* the Habitat and the Depot (storage) sit where the owner placed them with Fit picture, a little smaller than their tile */
 /* the Shield Generator and the Terraformer (#106, #107) are seen a little steep too (slopes .55-.6): squashed the same way */
 export const PICS={hq:pic(hqUrl,128/868,433,893.5,.5/.605),hacker:pic(hackerUrl,68/642,320,306.7,.5/.5485),drill:pic(drillUrl,68/642,320,306.7,.5/.5485),mine:pic(mineUrl,68/642,320,306.7,.5/.5485),
   hangar:pic(hangarUrl,136/1156,576,432,.5/.5485),spaceport:at(spaceportUrl,960,721,2),
-  extractor:pic(extractorUrl,68/642,320,306.7,.5/.5485),lab:at(labUrl,640,575),habitat:pic(habitatUrl,68/644,319,442,.5/.563),greenhouse:pic(greenhouseUrl,68/642,320,306.7,.5/.5485),
+  extractor:pic(extractorUrl,68/642,320,306.7,.5/.5485),lab:at(labUrl,640,575),habitat:pic(habitat2Url,.1002,319.5,448.6,.929),greenhouse:pic(greenhouseUrl,68/642,320,306.7,.5/.5485),
   bank:pic(bankUrl,68/640,319.8,363.3,.5/.5301),shieldgen:pic(shieldgenUrl,68/640,323,425,.5/.56),solar:pic(solarUrl,68/642,320,306.7,.5/.5485),fashion:at(fashionUrl,640,465),
-  turret:pic(turretUrl,68/642,320,306.7,.5/.5485),storage:pic(storageUrl,68/640,319.5,337.7,.5/.5953),railgun:pic(railgunUrl,68/642,320,306.7,.5/.5485),missile:pic(missileUrl,68/642,320,306.7,.5/.5485),
+  turret:pic(turretUrl,68/642,320,306.7,.5/.5485),storage:pic(storageUrl,.1002,319.5,337.7,.84),railgun:pic(railgunUrl,68/642,320,306.7,.5/.5485),missile:pic(missileUrl,68/642,320,306.7,.5/.5485),
   terraform:pic(terraformUrl,136/960,480,410,.5/.6),ring:pic(ringUrl,133/960,480,452),reactor:at(reactorUrl,960,968,2),
   elevator:at(elevatorUrl,960,1048,2),gate:at(gateUrl,960,709,2),mirror:at(mirrorUrl,960,742,2)};
 /* more painted designs to switch to: style 'alt1', 'alt2', ... */
@@ -404,14 +395,14 @@ export const PICS={hq:pic(hqUrl,128/868,433,893.5,.5/.605),hacker:pic(hackerUrl,
 /* the pictures from issues #3-#6 stand on plain square slabs that fill their tiles: the 1x1 ones are 639.5 px across and seen at slope .538,
    the HQ's is 831 px across, centred at 423.4, 929.9, slope .566 */
 const slab1=(src,ay)=>pic(src,68/639.5,319.5,ay,.5/.538);
-export const ALTS={hq:[pic(hq2Url,62/500,432,960,.5/.575),pic(hq3Url,128/831,423.4,929.9,.5/.5663)],habitat:[slab1(habitat2Url,448.6)],extractor:[slab1(extractor2Url,399.6)],drill:[at(drill2Url,640,454)],elevator:[at(elevator2Url,960,910,2)],hacker:[at(hacker2Url,640,625),slab1(hacker3Url,512.6)],spaceport:[at(spaceport2Url,960,721,2)],ring:[at(ring2Url,960,965,2),at(ring3Url,960,705,2)],mine:[pic(mine2Url,68/640,319.6,274.8,.5/.5953)],shieldgen:[pic(shieldgen2Url,68/640,318,396,.5/.55)]};
+export const ALTS={hq:[pic(hq2Url,62/500,432,960,.5/.575),pic(hq3Url,128/831,423.4,929.9,.5/.5663)],extractor:[slab1(extractor2Url,399.6)],drill:[at(drill2Url,640,454)],elevator:[at(elevator2Url,960,910,2)],hacker:[at(hacker2Url,640,625),slab1(hacker3Url,512.6)],spaceport:[at(spaceport2Url,960,721,2)],ring:[at(ring2Url,960,965,2),at(ring3Url,960,705,2)],mine:[pic(mine2Url,68/640,319.6,274.8,.5/.5953)],shieldgen:[pic(shieldgen2Url,68/640,318,396,.5/.55)]};
 /* every painted building can still be switched back to its canvas drawing: style 'classic' (the HQ picks among its designs) */
 export const pstyles=type=>[{id:'painted',n:'New'},...(ALTS[type]||[]).map((_,i)=>({id:'alt'+(i+1),n:'New '+(i+2)})),...(type==='gate'?[]:[{id:'classic',n:'Classic'}])]; // the Star Gate has no canvas drawing
-/* habitats pick among HSTYLES and the HQ among HQSTYLES: their pictures are the default ('painted', 'helix') and the ALTS ('alt1', ...) */
+/* habitats pick among HSTYLES and the HQ among HQSTYLES: their pictures are the default ('alt1', 'helix') and the ALTS ('alt1', ...) */
 const drawn=st=>!st.startsWith('alt');
-export const basePic=b=>(b.type==='hq'?hqStyle(b)!=='helix'&&drawn(hqStyle(b)):b.type==='habitat'?(b.style||'painted')!=='painted'&&drawn(b.style):b.style==='classic')?null:(b.style||'').startsWith('alt')&&ALTS[b.type]?.[b.style.slice(3)-1]||PICS[b.type];
+export const basePic=b=>(b.type==='hq'?hqStyle(b)!=='helix'&&drawn(hqStyle(b)):b.type==='habitat'?drawn(habStyleId(b)):b.style==='classic')?null:(b.style||'').startsWith('alt')&&ALTS[b.type]?.[b.style.slice(3)-1]||PICS[b.type];
 // picOf also applies the owner's fit for that design (see fit.ts)
-export const designId=b=>b.type==='hq'?hqStyle(b):b.style||'painted';
+export const designId=b=>b.type==='hq'?hqStyle(b):b.type==='habitat'?habStyleId(b):b.style||'painted';
 export const fitSig=b=>{const f=fits[fitKey(b.type,designId(b))];return f?f.k+','+f.ax+','+f.ay+','+f.sy:''}; // so only buildings of the fitted design redraw
 export const picOf=b=>{const p=basePic(b),f=p&&fits[fitKey(b.type,designId(b))];return f?{...p,...f}:p};
 /* draws the building's picture; false when it has none */
@@ -564,7 +555,7 @@ function drawBuildingInner(b,t){
     lounge(x1-.2,y1-.1,1.6,3.2);
     break}
   case'habitat':{
-    {const st=b.style||'dome';if(st!=='classic'){habStyle(st,b,t);break}}
+    {const st=habStyleId(b);if(st!=='classic'){habStyle(st,b,t);break}}
     pad(x0+.06,y0+.06,x1-.06,y1-.06);
     let z=2;const fl=Math.min(L,5);
     for(let r=0;r<fl;r++){const ins=.14+r*.035,h=r===0?12:9;const Pp=oct(x0+ins,y0+ins,x1-ins,y1-ins,.13);
