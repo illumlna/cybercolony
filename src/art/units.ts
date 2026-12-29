@@ -39,7 +39,7 @@ export function collectLights(t){
     if(b.type==='lab'){add(P(cx,cy,8),46,[255,200,140],.7);if(b.lvl>=3)add(P(b.gx+.65,b.gy+.65,36),22,[255,220,170],.7)}
     if(b.type==='hq'){const st=hqStyle(b);if(st==='spire'){const H=hqDims(b.lvl);add(P(b.gx+1.5,b.gy+1.5,6),120,[255,205,145],.75);add(P(b.gx+1.5,b.gy+1.5,H.zt*.55*HQK),105,[255,200,140],.5);add(P(b.gx+1.5,b.gy+1.5,H.zt*.85*HQK),40,[255,214,150],.4);if(b.lvl>=6){const sb=P(b.gx+1.5,b.gy+1.5,H.zt*HQK-2);if(Math.floor(t*1.5)%2)add([sb[0],sb[1]-25],4,[255,60,70],1,G)}}else{const top=st==='villa'?hqDimsV(b.lvl).zt:st==='glass'?hqDimsG(b.lvl).top:bHeight(b);add(P(b.gx+1.5,b.gy+1.5,6),120,[255,205,145],.75);add(P(b.gx+1.5,b.gy+1.5,top*.55*(st==='villa'||st==='glass'?HQK:1)),105,[255,214,150],.45)}}
     if(b.type==='hangar'&&b.style==='classic'){add(P(b.gx+1.6,b.gy+.87,8),70,[255,200,140],.75);const k=Math.floor(t*6)%6,v=b.gy+.12+(1.48)*k/5,p=P(b.gx+1.94,v,1.8);add(p,3,[255,236,190],1,G);add(p,18,[255,214,150],.5);if(b.lvl>=2)add(P(b.gx+.27,b.gy+1.8,26+Math.min(b.lvl,6)*2+4),26,[255,200,140],.6)}
-    else if(b.type==='hangar'){add(P(b.gx+.8,b.gy+1.8,10),60,[255,200,140],.7)} // the open door of the painted hangar
+    else if(b.type==='hangar'){add(P(b.gx+.8,b.gy+(b.style==='painted'?1.8:1.4),10),60,[255,200,140],.7)} // the open door of the painted hangars
   }
   for(let x=0;x<N;x++)for(let y=0;y<N;y++)if(app.tiles[x][y].t==='crystal'&&!occAt(x,y))add(P(x+.5,y+.5,4),30,[255,110,220],.6);
   for(const c of app.colonists)add(P(c.x,c.y,6),12,[255,236,200],.5);
