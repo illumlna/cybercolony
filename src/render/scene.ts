@@ -6,7 +6,8 @@ import { app } from '../game/state';
 import { HH, HW, P, cam, clamp } from '../game/env';
 import { WORLD, area, dayInfo, maxHp, occAt, stormLeft } from '../game/colony';
 import { TEAL, TH, blackout, hex, poly } from '../art/kit';
-import { HQSTYLES, PICS, picOf, fitSig, pstyles, HSTYLES, drawBuilding, drawShadow, links, upTime } from '../art/buildings';
+import wheelUrl from '../assets/buildings/mine-wheel.webp';
+import { HQSTYLES, PICS, picOf, fitSig, designId, pstyles, HSTYLES, drawBuilding, drawShadow, links, upTime } from '../art/buildings';
 import { PEOPLE, PH, buildPaths, crystalDeposit, drawPerson, drawRoad, roadTiles, roadsReady, depthB, drawAstronaut, drawBoulder, drawLamp, drawPaths, MOONISO, MT } from '../art/ground';
 import { carBack, carFace, carPic, collectLights, drawCar, drawDrone, droneLeft, dronePic, drawRover, drawShip, missionPos, roverFrame } from '../art/units';
 
@@ -129,6 +130,16 @@ const pedKey=c=>{const im=PEOPLE[(c.p??0)%16];if(!im.complete||!im.naturalWidth)
   if(!BOX.has(key)){const w=im.naturalWidth*PH/im.naturalHeight;bakeOnce(key,{x:-w/2-1,y:-PH-1,w:w+2,h:PH+2},()=>drawPerson((c.p??0)%16,f))}return key};
 const astroKey=(c,t)=>'astro'+c.c+(Math.floor(((((t*9+c.x*5)%TAU)+TAU)%TAU)/TAU*8)%8);
 
+/* the digging wheel of the painted Ore Mine turns while the mine works: 30 frames, 6 a row, cover one sixth of a turn.
+   A frame is a cut of the mine's picture (x, y, w, h in picture px) with the parts in front of the wheel left out */
+const WHEEL={img:new Image(),x:212,y:138,w:112,h:148,n:30,fps:18};WHEEL.img.src=wheelUrl;
+function mineWheel(b,t,depth){
+  if(b.type!=='mine'||b.state!=='active'||b.upg>0||designId(b)!=='alt1'||!WHEEL.img.complete||!WHEEL.img.naturalWidth)return;
+  const p=picOf(b),kx=p.k,ky=p.k*p.sy,f=Math.floor(t*WHEEL.fps+b.id*7)%WHEEL.n,key='wheel'+f+'|'+fitSig(b),w=WHEEL.w*kx,h=WHEEL.h*ky,[px,py]=P(b.gx+.5,b.gy+.5);
+  bakeOnce(key,{x:0,y:0,w,h},()=>app.ctx.drawImage(WHEEL.img,f%6*WHEEL.w,Math.floor(f/6)*WHEEL.h,WHEEL.w,WHEEL.h,0,0,w,h));
+  spr(key,px+(WHEEL.x-p.ax)*kx,py+(WHEEL.y-p.ay)*ky,depth);
+}
+
 /* the level badge sits at the building's base: on the front corner, or a side corner if a building in front hides that */
 function badgeSpot(b){const s=DEF[b.type].size,d=depthB(b);
   const hidden=p=>app.S.b.some(o=>{if(o===b||depthB(o)<=d)return false;const e=BC.get(o.id);if(!e)return false;const q=e.box,m=14;return p[0]>q.x+m&&p[0]<q.x+q.w-m&&p[1]>q.y+m&&p[1]<q.y+q.h-m});
@@ -205,7 +216,7 @@ export function render(t){
   for(const d of app.devils)list.push([d.x+d.y,4,d]);
   list.sort((a,b)=>a[0]-b[0]);
   list.forEach((it,i)=>{const dp=100+it[0]*10+i*1e-4;
-    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
+    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
     else if(it[1]===1){const k=rockKey(it[2],it[3],it[4]),b=BOX.get(k);app.stage.img(tx(k),b.x,b.y,dp,{w:b.w,h:b.h})}
     else if(it[1]===2){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,3,it[2],casters,D.dark);const pk=pedKey(it[2]);occ.push(pk?spr(pk,x,y-Math.abs(Math.sin(t*9+it[2].x*5))*.8,dp):spr(astroKey(it[2],t),x,y,dp))}
     else if(it[1]===3){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,carPic(it[2])?8:13,it[2],casters,D.dark);occ.push(spr(roverKey(it[2],t),x,y,dp))}
