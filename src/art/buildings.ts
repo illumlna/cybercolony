@@ -26,6 +26,7 @@ import shieldgen2Url from '../assets/buildings/shieldgen2.webp';
 import solarUrl from '../assets/buildings/solar.webp';
 import greenhouse2Url from '../assets/buildings/greenhouse2.webp';
 import drill3Url from '../assets/buildings/drill3.webp';
+import drill4Url from '../assets/buildings/drill4.webp';
 import solar2Url from '../assets/buildings/solar2.webp';
 import fashionUrl from '../assets/buildings/fashion.webp';
 import ringUrl from '../assets/buildings/ring.webp';
@@ -398,7 +399,7 @@ export const PICS={hq:pic(hqUrl,128/868,433,893.5,.5/.605),hacker:pic(hackerUrl,
 /* the pictures from issues #3-#6 stand on plain square slabs that fill their tiles: the 1x1 ones are 639.5 px across and seen at slope .538,
    the HQ's is 831 px across, centred at 423.4, 929.9, slope .566 */
 const slab1=(src,ay)=>pic(src,68/639.5,319.5,ay,.5/.538);
-export const ALTS={greenhouse:[pic(greenhouse2Url,64/640,319.2,264.5,.5/.5955)],solar:[pic(solar2Url,64/640,319.2,341.6,.5/.5955)],hq:[pic(hq2Url,62/500,432,960,.5/.575),pic(hq3Url,128/831,423.4,929.9,.5/.5663)],extractor:[slab1(extractor2Url,399.6)],drill:[at(drill2Url,640,454),pic(drill3Url,64/640,319.4,298.1,.5/.5953)],elevator:[at(elevator2Url,960,910,2)],hacker:[at(hacker2Url,640,625),slab1(hacker3Url,512.6)],spaceport:[at(spaceport2Url,960,721,2)],ring:[at(ring2Url,960,965,2),at(ring3Url,960,705,2)],mine:[pic(mine2Url,64/640,319.3,273.5,.5/.5958)],shieldgen:[pic(shieldgen2Url,68/640,318,396,.5/.55)]};
+export const ALTS={greenhouse:[pic(greenhouse2Url,64/640,319.2,264.5,.5/.5955)],solar:[pic(solar2Url,64/640,319.2,341.6,.5/.5955)],hq:[pic(hq2Url,62/500,432,960,.5/.575),pic(hq3Url,128/831,423.4,929.9,.5/.5663)],extractor:[slab1(extractor2Url,399.6)],drill:[pic(drill2Url,64/640,320,294),pic(drill3Url,64/640,319.4,298.1,.5/.5953),pic(drill4Url,64/640,319.5,331.2,.5/.5962)],elevator:[at(elevator2Url,960,910,2)],hacker:[at(hacker2Url,640,625),slab1(hacker3Url,512.6)],spaceport:[at(spaceport2Url,960,721,2)],ring:[at(ring2Url,960,965,2),at(ring3Url,960,705,2)],mine:[pic(mine2Url,64/640,319.3,273.5,.5/.5958)],shieldgen:[pic(shieldgen2Url,68/640,318,396,.5/.55)]};
 /* every painted building can still be switched back to its canvas drawing: style 'classic' (the HQ picks among its designs) */
 /* the design a building has until its owner picks one; the newest pictures of the Solar Array, the
    Greenhouse and the Ore Mine are 'alt1' and the Crystal Drill's is 'alt2', so fits saved for their first ones stay with those */
