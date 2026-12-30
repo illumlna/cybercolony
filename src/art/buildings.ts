@@ -404,13 +404,13 @@ const slab1=(src,ay)=>pic(src,68/639.5,319.5,ay,.5/.538);
 export const ALTS={hangar:[pic(hangar2Url,128/1150,576,476.9,.5/.5826)],missile:[pic(missile2Url,64/640,319.2,375.8,.5/.5953)],turret:[pic(turret2Url,64/640,319.2,273.9,.5/.5952)],greenhouse:[pic(greenhouse2Url,64/640,319.2,264.5,.5/.5955)],solar:[pic(solar2Url,64/640,319.2,341.6,.5/.5955)],hq:[pic(hq2Url,62/500,432,960,.5/.575),pic(hq3Url,128/831,423.4,929.9,.5/.5663)],extractor:[slab1(extractor2Url,399.6)],drill:[pic(drill2Url,64/640,320,294),pic(drill3Url,64/640,319.4,298.1,.5/.5953),pic(drill4Url,64/640,319.5,331.2,.5/.5962),pic(drill5Url,64/640,319.4,380.0,.5/.5983)],elevator:[at(elevator2Url,960,910,2)],spaceport:[at(spaceport2Url,960,721,2)],ring:[at(ring2Url,960,965,2),at(ring3Url,960,705,2)],mine:[pic(mine2Url,64/640,319.3,273.5,.5/.5958)],shieldgen:[pic(shieldgen2Url,68/640,318,396,.5/.55)]};
 /* every painted building can still be switched back to its canvas drawing: style 'classic' (the HQ picks among its designs) */
 /* the design a building has until its owner picks one; the newest pictures of the Solar Array, the
-   Greenhouse, the Ore Mine, the Defense Turret, the Missile Battery and the Hangar are 'alt1' and the Crystal Drill's is 'alt2', so fits saved for their first ones stay with those */
-const DEFSTYLE={solar:'alt1',greenhouse:'alt1',mine:'alt1',turret:'alt1',missile:'alt1',hangar:'alt1',drill:'alt2'};
+   Greenhouse, the Ore Mine, the Defense Turret, the Missile Battery and the Hangar are 'alt1' and the Crystal Drill's is 'alt4'; the HQ's is the third Helix Tower, so fits saved for their first ones stay with those */
+const DEFSTYLE={solar:'alt1',greenhouse:'alt1',mine:'alt1',turret:'alt1',missile:'alt1',hangar:'alt1',drill:'alt4',hq:'alt2'};
 /* the Hacker Center has one picture left; it keeps its id 'alt2', so buildings and fits saved for the removed ones don't touch it */
 const ONLY={hacker:'alt2'};
 export const styleId=b=>b.type==='habitat'?habStyleId(b):ONLY[b.type]&&b.style!=='classic'?ONLY[b.type]:b.style||DEFSTYLE[b.type]||'painted';
 export const pstyles=type=>[...(ONLY[type]?[ONLY[type]]:['painted',...(ALTS[type]||[]).map((_,i)=>'alt'+(i+1))]).sort((a,b)=>+(b===DEFSTYLE[type])-+(a===DEFSTYLE[type])).map((id,i)=>({id,n:i?'New '+(i+1):'New'})),...(type==='gate'?[]:[{id:'classic',n:'Classic'}])]; // the Star Gate has no canvas drawing
-/* habitats pick among HSTYLES and the HQ among HQSTYLES: their pictures are the default ('alt1', 'helix') and the ALTS ('alt1', ...) */
+/* habitats pick among HSTYLES and the HQ among HQSTYLES: their pictures are PICS ('alt1', 'helix') and the ALTS ('alt1', ...) */
 const drawn=st=>!st.startsWith('alt');
 export const basePic=b=>(b.type==='hq'?hqStyle(b)!=='helix'&&drawn(hqStyle(b)):b.type==='habitat'?drawn(habStyleId(b)):b.style==='classic')?null:styleId(b).startsWith('alt')&&ALTS[b.type]?.[styleId(b).slice(3)-1]||PICS[b.type];
 // picOf also applies the owner's fit for that design (see fit.ts)
@@ -419,8 +419,8 @@ export const fitSig=b=>{const f=fits[fitKey(b.type,designId(b))];return f?f.k+',
 export const picOf=b=>{const p=basePic(b),f=p&&fits[fitKey(b.type,designId(b))];return f?{...p,...f}:p};
 /* draws the building's picture; false when it has none */
 function drawPic(b,cx,cy){const p=picOf(b);if(!p)return false;if(p.img.complete){const[px,py]=P(cx,cy);app.ctx.drawImage(p.img,px-p.ax*p.k,py-p.ay*p.k*p.sy,p.img.naturalWidth*p.k,p.img.naturalHeight*p.k*p.sy)}return true}
-export const HQSTYLES=[{id:'helix',n:'Helix Tower'},{id:'alt1',n:'Helix Tower 2'},{id:'alt2',n:'Helix Tower 3'},{id:'spire',n:'Twisted Spire'},{id:'villa',n:'Villa Tower'},{id:'glass',n:'Glass Tower'}];
-export const hqStyle=b=>b.style||'helix';
+export const HQSTYLES=[{id:'alt2',n:'Helix Tower 3'},{id:'helix',n:'Helix Tower'},{id:'alt1',n:'Helix Tower 2'},{id:'spire',n:'Twisted Spire'},{id:'villa',n:'Villa Tower'},{id:'glass',n:'Glass Tower'}];
+export const hqStyle=b=>b.style||DEFSTYLE.hq;
 app.thumbMode=false;
 export function hqDims(L){const H=58+Math.min(L,8)*9,zt=1.7+H;return{H,tf:0,zt,z3:zt,top:zt}}
 /* organic tower: warm glass core wrapped by twisting white ribs */
