@@ -9,7 +9,7 @@ export const fitKey=(type:string,style:string)=>type+' '+style;
 
 /* moves are in world pixels (the ground point stays put on the tiles), sizes and squashes in percent */
 export function step(f:Fit,op:Op,fine:boolean):Fit{
-  const d=fine?.5:4,s=fine?.005:.03,{k,ax,ay,sy}=f;
+  const d=fine?.1:1,s=fine?.005:.03,{k,ax,ay,sy}=f;
   switch(op){
     case'left':return{...f,ax:ax+d/k};case'right':return{...f,ax:ax-d/k};
     case'up':return{...f,ay:ay+d/(k*sy)};case'down':return{...f,ay:ay-d/(k*sy)};

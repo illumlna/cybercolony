@@ -4,8 +4,8 @@ import { step, fitLine } from './fit';
 const f={k:.1,ax:300,ay:300,sy:1};
 describe('picture fits', () => {
   it('moves by world pixels', () => {
-    expect(step(f,'left',false).ax).toBeCloseTo(340);
-    expect(step(f,'up',true).ay).toBeCloseTo(305);
+    expect(step(f,'left',false).ax).toBeCloseTo(310);
+    expect(step(f,'up',true).ay).toBeCloseTo(301);
   });
   it('scales and squashes', () => {
     expect(step(f,'bigger',false).k).toBeCloseTo(.103);
