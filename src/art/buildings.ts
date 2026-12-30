@@ -11,7 +11,6 @@ import hq3Url from '../assets/buildings/hq3.webp';
 import hacker3Url from '../assets/buildings/hacker3.webp';
 import habitat2Url from '../assets/buildings/habitat2.webp';
 import extractor2Url from '../assets/buildings/extractor2.webp';
-import hackerUrl from '../assets/buildings/hacker.webp';
 import drillUrl from '../assets/buildings/drill.webp';
 import mineUrl from '../assets/buildings/mine.webp';
 import hangarUrl from '../assets/buildings/hangar.webp';
@@ -43,7 +42,6 @@ import drill2Url from '../assets/buildings/drill2.webp';
 import elevatorUrl from '../assets/buildings/elevator.webp';
 import elevator2Url from '../assets/buildings/elevator2.webp';
 import gateUrl from '../assets/buildings/gate.webp';
-import hacker2Url from '../assets/buildings/hacker2.webp';
 import mirrorUrl from '../assets/buildings/mirror.webp';
 import spaceport2Url from '../assets/buildings/spaceport2.webp';
 import ring2Url from '../assets/buildings/ring2.webp';
@@ -391,7 +389,7 @@ const at=(src,w,h,size=1)=>pic(src,68*size/w,w/2,h-w/4);
    flat like the streets; it ends exactly at its tiles' edges (128 px before HQK) */
 /* the Habitat, the Depot (storage), the Ice Extractor, the Solar Panels and the seven that share their slab (.0998) sit where the owner placed them with Fit picture, a little smaller than their tiles */
 /* the Shield Generator and the Terraformer (#106, #107) are seen a little steep too (slopes .55-.6): squashed the same way */
-export const PICS={hq:pic(hqUrl,128/868,433,893.5,.5/.605),hacker:pic(hackerUrl,.0998,320,306.7,.912),drill:pic(drillUrl,.0998,320,306.7,.912),mine:pic(mineUrl,.0998,320,306.7,.912),
+export const PICS={hq:pic(hqUrl,128/868,433,893.5,.5/.605),hacker:pic(hacker3Url,64/640,319.4,454.8,.5/.5671),drill:pic(drillUrl,.0998,320,306.7,.912),mine:pic(mineUrl,.0998,320,306.7,.912),
   hangar:pic(hangarUrl,136/1156,576,432,.5/.5485),spaceport:at(spaceportUrl,960,721,2),
   extractor:pic(extractorUrl,.0998,320,306.7,.912),lab:at(labUrl,640,575),habitat:pic(habitat2Url,.1002,319.5,448.6,.929),greenhouse:pic(greenhouseUrl,.0998,320,306.7,.912),
   bank:pic(bankUrl,68/640,319.8,363.3,.5/.5301),shieldgen:pic(shieldgenUrl,68/640,323,425,.5/.56),solar:pic(solarUrl,.0998,320,306.7,.912),fashion:at(fashionUrl,640,465),
@@ -403,13 +401,15 @@ export const PICS={hq:pic(hqUrl,128/868,433,893.5,.5/.605),hacker:pic(hackerUrl,
 /* the pictures from issues #3-#6 stand on plain square slabs that fill their tiles: the 1x1 ones are 639.5 px across and seen at slope .538,
    the HQ's is 831 px across, centred at 423.4, 929.9, slope .566 */
 const slab1=(src,ay)=>pic(src,68/639.5,319.5,ay,.5/.538);
-export const ALTS={hangar:[pic(hangar2Url,128/1150,576,476.9,.5/.5826)],missile:[pic(missile2Url,64/640,319.2,375.8,.5/.5953)],turret:[pic(turret2Url,64/640,319.2,273.9,.5/.5952)],greenhouse:[pic(greenhouse2Url,64/640,319.2,264.5,.5/.5955)],solar:[pic(solar2Url,64/640,319.2,341.6,.5/.5955)],hq:[pic(hq2Url,62/500,432,960,.5/.575),pic(hq3Url,128/831,423.4,929.9,.5/.5663)],extractor:[slab1(extractor2Url,399.6)],drill:[pic(drill2Url,64/640,320,294),pic(drill3Url,64/640,319.4,298.1,.5/.5953),pic(drill4Url,64/640,319.5,331.2,.5/.5962),pic(drill5Url,64/640,319.4,380.0,.5/.5983)],elevator:[at(elevator2Url,960,910,2)],hacker:[at(hacker2Url,640,625),pic(hacker3Url,64/640,319.4,454.8,.5/.5671)],spaceport:[at(spaceport2Url,960,721,2)],ring:[at(ring2Url,960,965,2),at(ring3Url,960,705,2)],mine:[pic(mine2Url,64/640,319.3,273.5,.5/.5958)],shieldgen:[pic(shieldgen2Url,68/640,318,396,.5/.55)]};
+export const ALTS={hangar:[pic(hangar2Url,128/1150,576,476.9,.5/.5826)],missile:[pic(missile2Url,64/640,319.2,375.8,.5/.5953)],turret:[pic(turret2Url,64/640,319.2,273.9,.5/.5952)],greenhouse:[pic(greenhouse2Url,64/640,319.2,264.5,.5/.5955)],solar:[pic(solar2Url,64/640,319.2,341.6,.5/.5955)],hq:[pic(hq2Url,62/500,432,960,.5/.575),pic(hq3Url,128/831,423.4,929.9,.5/.5663)],extractor:[slab1(extractor2Url,399.6)],drill:[pic(drill2Url,64/640,320,294),pic(drill3Url,64/640,319.4,298.1,.5/.5953),pic(drill4Url,64/640,319.5,331.2,.5/.5962),pic(drill5Url,64/640,319.4,380.0,.5/.5983)],elevator:[at(elevator2Url,960,910,2)],spaceport:[at(spaceport2Url,960,721,2)],ring:[at(ring2Url,960,965,2),at(ring3Url,960,705,2)],mine:[pic(mine2Url,64/640,319.3,273.5,.5/.5958)],shieldgen:[pic(shieldgen2Url,68/640,318,396,.5/.55)]};
 /* every painted building can still be switched back to its canvas drawing: style 'classic' (the HQ picks among its designs) */
 /* the design a building has until its owner picks one; the newest pictures of the Solar Array, the
-   Greenhouse, the Ore Mine, the Defense Turret, the Missile Battery and the Hangar are 'alt1' and the Crystal Drill's and the Hacker Center's are 'alt2', so fits saved for their first ones stay with those */
-const DEFSTYLE={solar:'alt1',greenhouse:'alt1',mine:'alt1',turret:'alt1',missile:'alt1',hangar:'alt1',drill:'alt2',hacker:'alt2'};
-export const styleId=b=>b.type==='habitat'?habStyleId(b):b.style||DEFSTYLE[b.type]||'painted';
-export const pstyles=type=>[...['painted',...(ALTS[type]||[]).map((_,i)=>'alt'+(i+1))].sort((a,b)=>+(b===DEFSTYLE[type])-+(a===DEFSTYLE[type])).map((id,i)=>({id,n:i?'New '+(i+1):'New'})),...(type==='gate'?[]:[{id:'classic',n:'Classic'}])]; // the Star Gate has no canvas drawing
+   Greenhouse, the Ore Mine, the Defense Turret, the Missile Battery and the Hangar are 'alt1' and the Crystal Drill's is 'alt2', so fits saved for their first ones stay with those */
+const DEFSTYLE={solar:'alt1',greenhouse:'alt1',mine:'alt1',turret:'alt1',missile:'alt1',hangar:'alt1',drill:'alt2'};
+/* the Hacker Center has one picture left; it keeps its id 'alt2', so buildings and fits saved for the removed ones don't touch it */
+const ONLY={hacker:'alt2'};
+export const styleId=b=>b.type==='habitat'?habStyleId(b):ONLY[b.type]&&b.style!=='classic'?ONLY[b.type]:b.style||DEFSTYLE[b.type]||'painted';
+export const pstyles=type=>[...(ONLY[type]?[ONLY[type]]:['painted',...(ALTS[type]||[]).map((_,i)=>'alt'+(i+1))]).sort((a,b)=>+(b===DEFSTYLE[type])-+(a===DEFSTYLE[type])).map((id,i)=>({id,n:i?'New '+(i+1):'New'})),...(type==='gate'?[]:[{id:'classic',n:'Classic'}])]; // the Star Gate has no canvas drawing
 /* habitats pick among HSTYLES and the HQ among HQSTYLES: their pictures are the default ('alt1', 'helix') and the ALTS ('alt1', ...) */
 const drawn=st=>!st.startsWith('alt');
 export const basePic=b=>(b.type==='hq'?hqStyle(b)!=='helix'&&drawn(hqStyle(b)):b.type==='habitat'?drawn(habStyleId(b)):b.style==='classic')?null:styleId(b).startsWith('alt')&&ALTS[b.type]?.[styleId(b).slice(3)-1]||PICS[b.type];
