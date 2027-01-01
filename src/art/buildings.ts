@@ -395,7 +395,7 @@ const at=(src,w,h,size=1)=>pic(src,68*size/w,w/2,h-w/4);
 export const PICS={hq:pic(hqUrl,128/868,433,893.5,.5/.605),hacker:pic(hacker3Url,64/640,319.4,454.8,.5/.5671),drill:pic(drillUrl,.0998,320,306.7,.912),mine:pic(mineUrl,.0998,320,306.7,.912),
   hangar:pic(hangarUrl,136/1156,576,432,.5/.5485),spaceport:at(spaceportUrl,960,721,2),
   extractor:pic(extractorUrl,.0998,320,306.7,.912),lab:at(labUrl,640,575),habitat:pic(habitat2Url,.1002,319.5,448.6,.929),greenhouse:pic(greenhouseUrl,.0998,320,306.7,.912),
-  bank:pic(bankUrl,68/640,319.8,363.3,.5/.5301),shieldgen:pic(shieldgenUrl,68/640,323,425,.5/.56),solar:pic(solarUrl,.0998,320,306.7,.912),fashion:at(fashionUrl,640,465),
+  bank:pic(bankUrl,64/640,319.8,363.3,.5/.5301),shieldgen:pic(shieldgenUrl,68/640,323,425,.5/.56),solar:pic(solarUrl,.0998,320,306.7,.912),fashion:pic(fashionUrl,64/640,319.3,299.1,.5/.5171),
   turret:pic(turretUrl,.0998,320,306.7,.912),storage:pic(storageUrl,.1002,319.5,337.7,.84),railgun:pic(railgunUrl,.0998,320,306.7,.912),missile:pic(missileUrl,.0998,320,306.7,.912),
   terraform:pic(terraformUrl,136/960,480,410,.5/.6),ring:pic(ringUrl,133/960,480,452),reactor:at(reactorUrl,960,968,2),
   elevator:at(elevatorUrl,960,1048,2),gate:at(gateUrl,960,709,2),mirror:at(mirrorUrl,960,742,2)};
