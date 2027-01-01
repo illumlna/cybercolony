@@ -185,18 +185,49 @@ function rxBolts(c,n){let sd=n*97+13;const rnd=()=>(sd=(sd*16807)%2147483647)/21
   for(const[w,s]of[[9,'rgba(70,170,255,.25)'],[4.5,'rgba(120,225,255,.5)'],[1.8,'rgba(255,255,255,1)']])for(const[q,k]of all){c.lineWidth=w*k;c.strokeStyle=s;c.beginPath();q.forEach(p=>c.lineTo(p[0],p[1]));c.stroke()}
   rxGlow(c,hx,hy,26,.9)}
 const along=(q,u)=>{const L=q.slice(1).map((p,i)=>Math.hypot(p[0]-q[i][0],p[1]-q[i][1]));let d=u*L.reduce((a,b)=>a+b,0),i=0;while(i<L.length-1&&d>L[i])d-=L[i++];const k=d/L[i];return[q[i][0]+(q[i+1][0]-q[i][0])*k,q[i][1]+(q[i+1][1]-q[i][1])*k]};
+/* lays moving parts over a building's picture. One part: baked from picture px [x, y, w, h], shown with its middle moved to
+   (mx, my) if given, s times as big, as added light unless add is false */
+function partsOf(b,depth){const p=picOf(b),kx=p.k,ky=p.k*p.sy,s2=DEF[b.type].size/2,[px,py]=P(b.gx+s2,b.gy+s2),sig='|'+fitSig(b);
+  return(key,[x,y,w,h],draw,alpha,mx=x+w/2,my=y+h/2,s=1,add=true)=>{bakeOnce(key+sig,{x:0,y:0,w:w*kx,h:h*ky},()=>{const c=app.ctx;c.save();c.scale(kx,ky);c.translate(-x,-y);draw(c);c.restore()});
+    spr(key+sig,px+(mx-w*s/2-p.ax)*kx,py+(my-h*s/2-p.ay)*ky,depth,{alpha,s,add})}}
 function reactorGlow(b,t,depth){
   if(b.type!=='reactor'||b.state!=='active'||b.upg>0||designId(b)!=='alt1')return;
-  const p=picOf(b),kx=p.k,ky=p.k*p.sy,[px,py]=P(b.gx+1,b.gy+1),sig='|'+fitSig(b),T=t+b.id*1.7;
-  // one part: baked from picture px [x, y, w, h], shown with its middle moved to (mx, my) if given
-  const part=(key,[x,y,w,h],draw,alpha,mx=x+w/2,my=y+h/2)=>{bakeOnce(key+sig,{x:0,y:0,w:w*kx,h:h*ky},()=>{const c=app.ctx;c.save();c.scale(kx,ky);c.translate(-x,-y);draw(c);c.restore()});
-    spr(key+sig,px+(mx-w/2-p.ax)*kx,py+(my-h/2-p.ay)*ky,depth,{alpha,add:true})};
+  const part=partsOf(b,depth),T=t+b.id*1.7;
   const box=[402,355,132,120],step=Math.floor(T*9),f=T*9%1,n=(step*5+(step>>2)*3)%RX.bolts;
   part('rxCore',box,c=>{rxPath(c,RX.core);c.clip();rxGlow(c,RX.hub[0],RX.hub[1],75,.8)},.3+.22*Math.sin(T*2.1)+.12*Math.sin(T*13));
   part('rxBolt'+n,box,c=>rxBolts(c,n),step%7===5?.25:1-.55*f);
   RX.tubes.forEach((q,i)=>part('rxTube'+i,i?[550,370,86,138]:[274,216,88,132],c=>{for(const o of q){rxPath(c,o);c.fillStyle='rgba(70,200,255,.75)';c.fill()}},.3+.28*Math.sin(T*2.1-i*1.2)));
   part('rxLens',[RX.lens[0]-RX.lens[2],RX.lens[1]-RX.lens[2],RX.lens[2]*2,RX.lens[2]*2],c=>rxGlow(c,...RX.lens,.9),.5+.4*Math.sin(T*2.1-2.4));
   RX.pipes.forEach((q,i)=>{for(let j=0;j<(i?1:3);j++){const u=(T*(i?.55:.16)+j/3+i*.3)%1,[x,y]=along(q,u);part('rxPulse',[0,0,30,30],c=>rxGlow(c,15,15,14,1),Math.min(1,u*8,(1-u)*8)*.9,x,y)}});
+}
+
+/* the Terraforming Plant at work: its planet turns, the light in the tower breathes and steam rises from the top (picture px) */
+const TF={globe:[686.3,356,37.6],n:60,fps:6,lamp:[497,87],tower:[[455,50],[512,50],[517,58],[521,71],[525,88],[529,105],[531,125],[455,125]],strip:[[357,309],[367,272],[379,242]],
+  // land: [latitude, longitude, radius] in radians; clouds the same
+  land:[[.5,.2,.5],[.15,.5,.34],[-.35,.75,.36],[.65,1.9,.42],[.2,2.3,.5],[-.1,2.75,.3],[-.65,3.5,.34],[.45,3.9,.38],[.0,4.3,.44],[-.5,4.6,.3],[.75,5.3,.4],[-.2,5.6,.24]],
+  cloud:[[.8,1,.2],[.1,1.4,.16],[-.4,2,.2],[.35,3.1,.17],[-.15,3.6,.2],[.6,4.7,.18],[-.6,5.4,.22],[.2,6,.16]]};
+function tfGlobe(c,turn){const[gx,gy,R]=TF.globe;c.save();c.beginPath();c.arc(gx,gy,R,0,TAU);c.clip();
+  const sea=c.createRadialGradient(gx-12,gy-14,4,gx,gy,R);sea.addColorStop(0,'#8fe6ff');sea.addColorStop(.5,'#3fa9e8');sea.addColorStop(1,'#1f6fc4');c.fillStyle=sea;c.fillRect(gx-R,gy-R,2*R,2*R);
+  // a patch on the ball, with an uneven coast; points behind the edge are pulled onto it
+  const patch=([la,lo,r],i,w)=>{const L=lo+turn,cz=Math.cos(la)*Math.cos(L);if(cz<-Math.sin(r*(1+w)))return;
+    const n=[Math.cos(la)*Math.sin(L),-Math.sin(la),cz],e=[Math.cos(L),0,-Math.sin(L)],u=[n[1]*e[2]-n[2]*e[1],n[2]*e[0]-n[0]*e[2],n[0]*e[1]-n[1]*e[0]];
+    c.beginPath();for(let k=0;k<22;k++){const a=k/22*TAU,q=r*(1+w*(Math.sin(a*3+i*2)+.6*Math.sin(a*5+i*5))),C=Math.cos(q),Q=Math.sin(q),v=j=>n[j]*C+(e[j]*Math.cos(a)+u[j]*Math.sin(a))*Q;
+      let X=v(0),Y=v(1);if(v(2)<0){const m=Math.hypot(X,Y)||1;X/=m;Y/=m}c.lineTo(gx+X*R,gy+Y*R)}c.closePath();c.fill()};
+  c.fillStyle='#e9d9a0';TF.land.forEach((q,i)=>patch([q[0],q[1],q[2]*1.1],i,.16));c.fillStyle='#3fae4e';TF.land.forEach((q,i)=>patch(q,i,.16));c.fillStyle='#2b8a43';TF.land.forEach((q,i)=>patch([q[0]-.05,q[1]+.08,q[2]*.5],i+3,.2));
+  c.fillStyle='rgba(255,255,255,.72)';TF.cloud.forEach((q,i)=>patch(q,i,.3));
+  const sh=c.createRadialGradient(gx-13,gy-15,R*.3,gx,gy,R);sh.addColorStop(0,'rgba(220,255,255,.34)');sh.addColorStop(.55,'rgba(90,225,235,.1)');sh.addColorStop(1,'rgba(60,200,225,.5)');c.fillStyle=sh;c.fillRect(gx-R,gy-R,2*R,2*R);c.restore();
+  c.strokeStyle='rgba(170,248,255,.95)';c.lineWidth=2.2;c.beginPath();c.arc(gx,gy,R,0,TAU);c.stroke()}
+function terraformLife(b,t,depth){
+  if(b.type!=='terraform'||b.state!=='active'||b.upg>0||designId(b)!=='alt1')return;
+  const part=partsOf(b,depth),T=t+b.id*1.7,[gx,gy,R]=TF.globe,box=(x,y,r)=>[x-r,y-r,2*r,2*r];
+  // a ring of light spreads over the plate under the planet
+  {const u=(T*.4)%1;part('tfRing',[gx-40,374,80,42],c=>{c.strokeStyle='rgba(170,250,255,1)';c.lineWidth=2.4;c.beginPath();c.ellipse(gx,395,37,18,0,0,TAU);c.stroke()},Math.min(1,u*5)*(1-u),gx,395,.5+.5*u)}
+  const f=Math.floor(T*TF.fps)%TF.n;part('tfGlobe'+f,box(gx,gy,R+2),c=>tfGlobe(c,f/TF.n*TAU),1,gx,gy,1,false);
+  part('tfHalo',box(gx,gy,R+18),c=>{const g=c.createRadialGradient(gx,gy,R-6,gx,gy,R+18);g.addColorStop(0,'rgba(90,225,240,0)');g.addColorStop(.28,'rgba(90,225,240,.6)');g.addColorStop(1,'rgba(90,225,240,0)');c.fillStyle=g;c.fillRect(gx-60,gy-60,120,120)},.5+.25*Math.sin(T*1.8));
+  part('tfLamp',[455,50,80,75],c=>{rxPath(c,TF.tower);c.clip();rxGlow(c,...TF.lamp,38,1)},.45+.4*Math.sin(T*1.8+1));
+  {const u=(T*.35)%1,[x,y]=along(TF.strip,u);part('tfDot',[0,0,24,24],c=>rxGlow(c,12,12,11,1),Math.min(1,u*6,(1-u)*6)*.9,x,y)}
+  for(let j=0;j<5;j++){const u=(T*.16+j/5)%1;part('tfSteam',[0,0,60,60],c=>{const g=c.createRadialGradient(30,30,0,30,30,30);g.addColorStop(0,'rgba(240,250,255,.85)');g.addColorStop(.5,'rgba(232,245,252,.42)');g.addColorStop(1,'rgba(232,245,252,0)');c.fillStyle=g;c.fillRect(0,0,60,60)},
+    Math.min(1,u*5,(1-u)*1.5),470+u*u*30+Math.sin(u*7+j*2)*6,16-u*105,.75+u*1.3,false)}
 }
 
 /* the level badge sits at the building's base: on the front corner, or a side corner if a building in front hides that */
@@ -275,7 +306,7 @@ export function render(t){
   for(const d of app.devils)list.push([d.x+d.y,4,d]);
   list.sort((a,b)=>a[0]-b[0]);
   list.forEach((it,i)=>{const dp=100+it[0]*10+i*1e-4;
-    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
+    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);terraformLife(it[2],t,dp+5e-5);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
     else if(it[1]===1){const k=rockKey(it[2],it[3],it[4]),b=BOX.get(k);app.stage.img(tx(k),b.x,b.y,dp,{w:b.w,h:b.h})}
     else if(it[1]===2){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,3,it[2],casters,D.dark);const pk=pedKey(it[2]);occ.push(pk?spr(pk,x,y-Math.abs(Math.sin(t*9+it[2].x*5))*.8,dp):spr(astroKey(it[2],t),x,y,dp))}
     else if(it[1]===3){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,carPic(it[2])?8:13,it[2],casters,D.dark);occ.push(spr(roverKey(it[2],t),x,y,dp))}
