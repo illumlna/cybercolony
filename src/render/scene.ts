@@ -140,6 +140,36 @@ function mineWheel(b,t,depth){
   spr(key,px+(WHEEL.x-p.ax)*kx,py+(WHEEL.y-p.ay)*ky,depth);
 }
 
+/* the see-through force field over the Shield Generator while it runs: a faint dome, cells that light up in turn and a ring that
+   climbs from the ground to the top. Brighter in a raid. Only for the pictures without a painted bubble of their own.
+   The dome stands on the tile's middle: SH_A wide and SH_B deep on the ground (half axes), SH_H tall, in world px */
+const SH_A=25.5,SH_B=12.5,SH_H=46,SH_G=4,shBox={x:-SH_A-2,y:-SH_H-2,w:SH_A*2+4,h:SH_H+SH_B+4};
+const shPath=c=>{c.beginPath();c.ellipse(0,0,SH_A,SH_H,0,Math.PI,TAU);c.ellipse(0,0,SH_A,SH_B,0,0,Math.PI);c.closePath()};
+function shDome(){const c=app.ctx;c.save();shPath(c);c.clip();
+  c.translate(0,-SH_H*.37);c.scale(1,1.15);const g=c.createRadialGradient(0,0,6,0,0,SH_A*1.02);
+  g.addColorStop(0,'rgba(90,205,255,.03)');g.addColorStop(.7,'rgba(90,205,255,.1)');g.addColorStop(1,'rgba(110,220,255,.4)');c.fillStyle=g;c.fillRect(-60,-60,120,120);c.restore();
+  c.save();shPath(c);c.strokeStyle='rgba(95,215,255,.28)';c.lineWidth=2.4;c.stroke();c.strokeStyle='rgba(190,245,255,.85)';c.lineWidth=.7;c.stroke();
+  c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=1.5;c.lineCap='round';c.beginPath();c.ellipse(0,0,SH_A*.82,SH_H*.86,0,Math.PI*1.2,Math.PI*1.36);c.stroke();c.restore()}
+/* the cells of one group: a flat honeycomb bent over the dome, so cells get narrower towards its edge */
+function shCells(grp){const c=app.ctx,q=.17,R=q/Math.sqrt(3)*.98;c.save();shPath(c);c.clip();c.lineWidth=.45;c.strokeStyle='rgba(185,245,255,.9)';c.fillStyle='rgba(110,220,255,.3)';
+  for(let j=-11;j<=11;j++)for(let i=-10;i<=10;i++){if((((i*7+j*13+i*j*3)%SH_G)+SH_G)%SH_G!==grp)continue;
+    const hx=(i+(j&1)/2)*q,hy=j*q*.866;if(Math.hypot(hx,hy)>1.35)continue;
+    c.beginPath();for(let k=0;k<6;k++){const a=Math.PI/6+k*Math.PI/3,u=hx+R*Math.cos(a),v=hy+R*Math.sin(a),d=Math.hypot(u,v)||1e-6,m=Math.sin(Math.min(d,Math.PI/2))/d,Y=v*m;
+      c.lineTo(u*m*SH_A,-SH_H*.37+Y*(Y<0?SH_H*.63:SH_H*.37+SH_B))}
+    c.closePath();c.fill();c.stroke()}
+  c.restore()}
+function shRing(front){const c=app.ctx;c.save();for(const[w,s]of[[2.6,'rgba(95,215,255,.3)'],[.8,'rgba(215,250,255,.95)']]){c.lineWidth=w;c.strokeStyle=s;c.beginPath();c.ellipse(0,0,SH_A,SH_B,0,front?0:Math.PI,front?Math.PI:TAU);c.stroke()}c.restore()}
+function shieldField(b,t,depth){
+  if(b.type!=='shieldgen'||b.state!=='active'||b.upg>0||!['alt1','alt2'].includes(designId(b)))return;
+  bakeOnce('shDome',shBox,shDome);for(let g=0;g<SH_G;g++)bakeOnce('shCells'+g,shBox,()=>shCells(g));
+  for(const f of[0,1])bakeOnce('shRing'+f,{x:-SH_A-2,y:-SH_B-2,w:SH_A*2+4,h:SH_B*2+4},()=>shRing(f));
+  const[x,y]=P(b.gx+.5,b.gy+.5),hot=app.drones.length>0,T=hot?1.6:4,u=(t/T)%1,h=u*.96,s=Math.sqrt(1-h*h),ra=Math.min(1,u*6,(1-u)*4)*(hot?1:.7);
+  spr('shRing0',x,y-h*SH_H,depth-5e-5,{s,alpha:ra*.6}); // the half behind the generator
+  spr('shDome',x,y,depth+5e-5,{alpha:(hot?.95:.72)+.1*Math.sin(t*1.6)});
+  for(let g=0;g<SH_G;g++)spr('shCells'+g,x,y,depth+6e-5,{alpha:(hot?.3:.12)+(hot?.45:.3)*Math.max(0,Math.sin(t*(hot?3:1.1)+g*TAU/SH_G))**2});
+  spr('shRing1',x,y-h*SH_H,depth+7e-5,{s,alpha:ra});
+}
+
 /* the level badge sits at the building's base: on the front corner, or a side corner if a building in front hides that */
 function badgeSpot(b){const s=DEF[b.type].size,d=depthB(b);
   const hidden=p=>app.S.b.some(o=>{if(o===b||depthB(o)<=d)return false;const e=BC.get(o.id);if(!e)return false;const q=e.box,m=14;return p[0]>q.x+m&&p[0]<q.x+q.w-m&&p[1]>q.y+m&&p[1]<q.y+q.h-m});
@@ -216,7 +246,7 @@ export function render(t){
   for(const d of app.devils)list.push([d.x+d.y,4,d]);
   list.sort((a,b)=>a[0]-b[0]);
   list.forEach((it,i)=>{const dp=100+it[0]*10+i*1e-4;
-    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
+    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
     else if(it[1]===1){const k=rockKey(it[2],it[3],it[4]),b=BOX.get(k);app.stage.img(tx(k),b.x,b.y,dp,{w:b.w,h:b.h})}
     else if(it[1]===2){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,3,it[2],casters,D.dark);const pk=pedKey(it[2]);occ.push(pk?spr(pk,x,y-Math.abs(Math.sin(t*9+it[2].x*5))*.8,dp):spr(astroKey(it[2],t),x,y,dp))}
     else if(it[1]===3){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,carPic(it[2])?8:13,it[2],casters,D.dark);occ.push(spr(roverKey(it[2],t),x,y,dp))}
