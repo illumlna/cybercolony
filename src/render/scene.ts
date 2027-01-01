@@ -7,6 +7,7 @@ import { HH, HW, P, cam, clamp } from '../game/env';
 import { WORLD, area, dayInfo, maxHp, occAt, stormLeft } from '../game/colony';
 import { TEAL, TH, blackout, hex, poly } from '../art/kit';
 import wheelUrl from '../assets/buildings/mine-wheel.webp';
+import portShipUrl from '../assets/buildings/spaceport-ship.webp';
 import { HQSTYLES, PICS, picOf, fitSig, designId, pstyles, HSTYLES, drawBuilding, drawShadow, links, upTime } from '../art/buildings';
 import { PEOPLE, PH, buildPaths, crystalDeposit, drawPerson, drawRoad, roadTiles, roadsReady, depthB, drawAstronaut, drawBoulder, drawLamp, drawPaths, MOONISO, MT } from '../art/ground';
 import { carBack, carFace, carPic, collectLights, drawCar, drawDrone, droneLeft, dronePic, drawRover, drawShip, missionPos, roverFrame } from '../art/units';
@@ -230,6 +231,36 @@ function terraformLife(b,t,depth){
     Math.min(1,u*5,(1-u)*1.5),470+u*u*30+Math.sin(u*7+j*2)*6,16-u*105,.75+u*1.3,false)}
 }
 
+/* the Spaceport at work: a shuttle comes in, stands on the pad and leaves again, over and over (seconds of each part below).
+   Picture px: the pad's middle and lamp ring, the tower's lamps; at = the shuttle's middle when it stands, seen from the pad's */
+const SP={img:new Image(),w:240,pad:[474,553],ring:[171,105],at:[23,-60],tips:[[669,15],[654,50],[593,63],[734,80]],land:6,stay:12,leave:5,away:5};SP.img.src=portShipUrl;
+const ease=u=>u*u*(3-2*u),SPH=100; // SPH: how high it hovers over the pad before it sets down
+/* where the shuttle is at second s of its round: [x, y from its place on the pad, lift jets, main engines, opacity], or null when away */
+function shuttleAt(s){
+  if(s<SP.land){const u=s/SP.land;if(u<.6){const k=1-(1-u/.6)**2.2;return[230*(1-k),-SPH-270*(1-k),.35+.65*k,.5*(1-k),Math.min(1,u*9)]}
+    const k=ease((u-.6)/.4);return[0,-SPH*(1-k),1-.35*k,0,1]}
+  s-=SP.land;if(s<SP.stay)return[0,0,Math.max(0,.65-s*1.6,s>SP.stay-1.2?(s-SP.stay+1.2)/1.2:0),0,1];
+  s-=SP.stay;if(s<SP.leave){const u=s/SP.leave;if(u<.4)return[0,-SPH*ease(u/.4),1,u,1];
+    const k=((u-.4)/.6)**2.1;return[-330*k,-SPH-300*k,1-k,1,Math.min(1,(1-u)*6)]}
+  return null}
+function portTraffic(b,t,depth){
+  if(b.type!=='spaceport'||b.state!=='active'||b.upg>0||designId(b)!=='alt1'||!SP.img.complete||!SP.img.naturalWidth)return;
+  const part=partsOf(b,depth),s=(t+b.id*1.7)%(SP.land+SP.stay+SP.leave+SP.away),[cx,cy]=SP.pad,f=shuttleAt(s),dot=c=>rxGlow(c,15,15,14,1);
+  SP.tips.forEach(([x,y],i)=>part('spTip',[0,0,30,30],dot,Math.max(0,Math.sin(t*2.4-i*1.5))**3*.9,x,y));
+  const ring=c=>{for(const[w,a]of[[13,.25],[6,.9]]){c.strokeStyle=`rgba(90,235,250,${a})`;c.lineWidth=w;c.beginPath();c.ellipse(cx,cy,...SP.ring,0,0,TAU);c.stroke()}};
+  // the pad's lamp ring blinks while the shuttle moves and glows faintly otherwise
+  const busy=s<SP.land||s>SP.land+SP.stay-1.2&&f;part('spRing',[cx-182,cy-116,364,232],ring,busy?.3+.5*(Math.sin(t*6)>0?1:0):.12+.1*Math.sin(t*1.5));
+  if(!f)return;
+  const[x,y,jet,main,op]=f,near=clamp(1+y/230,0,1),hov=y<0?Math.sin(t*3)*2.5:0,mx=cx+SP.at[0]+x,my=cy+SP.at[1]+y+hov,h=SP.w*SP.img.naturalHeight/SP.img.naturalWidth;
+  part('spShade',[cx-130,cy-95,260,190],c=>{c.translate(cx,cy);c.rotate(-.5);c.scale(1,.46);const g=c.createRadialGradient(0,0,20,0,0,112);g.addColorStop(0,'rgba(20,26,50,.62)');g.addColorStop(.55,'rgba(20,26,50,.42)');g.addColorStop(1,'rgba(20,26,50,0)');c.fillStyle=g;c.fillRect(-115,-115,230,230)},near*op,cx+x*.5+12,cy+6,1+(1-near)*.25,false);
+  if(jet>0)part('spWash',[cx-120,cy-75,240,150],c=>{c.translate(cx,cy);c.scale(1,.6);const g=c.createRadialGradient(0,0,0,0,0,118);g.addColorStop(0,'rgba(190,250,255,.95)');g.addColorStop(.4,'rgba(60,205,255,.6)');g.addColorStop(1,'rgba(40,150,255,0)');c.fillStyle=g;c.fillRect(-120,-120,240,240)},near*jet*(.62+.14*Math.sin(t*31)),cx,cy+6,1,false);
+  // high up it flies over everything, near the pad it belongs to its building
+  const fly=y<-70?partsOf(b,900):part,z=1-y*.0003;
+  if(jet>0)for(const[jx,jy]of[[-52,40],[34,30]])fly('spJet',[0,0,44,110],c=>{c.save();c.translate(22,16);c.scale(.3,1.35);const g=c.createRadialGradient(0,0,0,0,10,58);g.addColorStop(0,'rgba(235,255,255,1)');g.addColorStop(.3,'rgba(110,235,255,.95)');g.addColorStop(.65,'rgba(30,160,255,.55)');g.addColorStop(1,'rgba(30,130,255,0)');c.fillStyle=g;c.fillRect(-74,-16,148,90);c.restore()},jet*(.8+.2*Math.sin(t*37+jx)),mx+jx*z,my+(jy+40)*z,z,false);
+  fly('spShip',[0,0,SP.w,h],c=>c.drawImage(SP.img,0,0,SP.w,h),op,mx,my,z,false);
+  if(main>0)for(const[ex,ey]of[[62,-44],[78,-24]])fly('spMain',[0,0,70,70],c=>rxGlow(c,35,35,34,1),main*op*(.8+.2*Math.sin(t*29+ex)),mx+ex*z,my+ey*z,z*(.7+main*.5));
+}
+
 /* the level badge sits at the building's base: on the front corner, or a side corner if a building in front hides that */
 function badgeSpot(b){const s=DEF[b.type].size,d=depthB(b);
   const hidden=p=>app.S.b.some(o=>{if(o===b||depthB(o)<=d)return false;const e=BC.get(o.id);if(!e)return false;const q=e.box,m=14;return p[0]>q.x+m&&p[0]<q.x+q.w-m&&p[1]>q.y+m&&p[1]<q.y+q.h-m});
@@ -306,7 +337,7 @@ export function render(t){
   for(const d of app.devils)list.push([d.x+d.y,4,d]);
   list.sort((a,b)=>a[0]-b[0]);
   list.forEach((it,i)=>{const dp=100+it[0]*10+i*1e-4;
-    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);terraformLife(it[2],t,dp+5e-5);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
+    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);terraformLife(it[2],t,dp+5e-5);portTraffic(it[2],t,dp+5e-5);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
     else if(it[1]===1){const k=rockKey(it[2],it[3],it[4]),b=BOX.get(k);app.stage.img(tx(k),b.x,b.y,dp,{w:b.w,h:b.h})}
     else if(it[1]===2){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,3,it[2],casters,D.dark);const pk=pedKey(it[2]);occ.push(pk?spr(pk,x,y-Math.abs(Math.sin(t*9+it[2].x*5))*.8,dp):spr(astroKey(it[2],t),x,y,dp))}
     else if(it[1]===3){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,carPic(it[2])?8:13,it[2],casters,D.dark);occ.push(spr(roverKey(it[2],t),x,y,dp))}
