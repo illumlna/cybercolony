@@ -170,6 +170,35 @@ function shieldField(b,t,depth){
   spr('shRing1',x,y-h*SH_H,depth+7e-5,{s,alpha:ra});
 }
 
+/* the Fusion Reactor at work: bolts jump about in the core's window, the energy tubes and the lens breathe and light runs along
+   the pipes. Every outline is in picture px of the default design and is laid over it, so it moves along with Fit picture */
+const RX={core:[[404,359],[453,370],[462,359],[497,359],[507,370],[530,365],[517,387],[509,413],[507,443],[511,469],[480,472],[445,468],[441,446],[411,431],[410,403],[404,399]],hub:[477,408],
+  tubes:[[[[316,224],[355,243],[325,290],[289,270]],[[283,280],[320,299],[317,341],[281,331]]],[[[588,379],[628,398],[600,448],[564,430]],[[558,444],[596,463],[592,501],[558,489]]]],lens:[694,471,34],
+  pipes:[[[308,410],[302,423],[320,447],[320,540],[397,585],[540,585],[557,577],[575,548]],[[354,466],[354,535]],[[390,486],[390,555]]],bolts:8};
+const rxPath=(c,q)=>{c.beginPath();q.forEach(p=>c.lineTo(p[0],p[1]));c.closePath()};
+const rxGlow=(c,x,y,r,a)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(200,250,255,${a})`);g.addColorStop(.35,`rgba(90,215,255,${a*.55})`);g.addColorStop(1,'rgba(60,150,255,0)');c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)};
+function rxBolts(c,n){let sd=n*97+13;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=0;i<5;i++)rnd();
+  rxPath(c,RX.core);c.clip();c.lineJoin=c.lineCap='round';const[hx,hy]=RX.hub,all=[];
+  for(let i=0,m=3+n%2;i<m;i++){const a=(i+rnd()*.8)/m*TAU,L=60+rnd()*35,pts=[[hx,hy]];
+    for(let s=1;s<=7;s++){const d=L*s/7,w=(rnd()-.5)*17;pts.push([hx+Math.cos(a)*d-Math.sin(a)*w,hy+Math.sin(a)*d+Math.cos(a)*w])}
+    all.push([pts,1]);const[bx,by]=pts[3],ba=a+(rnd()<.5?-.8:.8);all.push([[[bx,by],[bx+Math.cos(ba)*12+rnd()*6,by+Math.sin(ba)*12],[bx+Math.cos(ba)*30,by+Math.sin(ba)*30+rnd()*8]],.6])}
+  for(const[w,s]of[[9,'rgba(70,170,255,.25)'],[4.5,'rgba(120,225,255,.5)'],[1.8,'rgba(255,255,255,1)']])for(const[q,k]of all){c.lineWidth=w*k;c.strokeStyle=s;c.beginPath();q.forEach(p=>c.lineTo(p[0],p[1]));c.stroke()}
+  rxGlow(c,hx,hy,26,.9)}
+const along=(q,u)=>{const L=q.slice(1).map((p,i)=>Math.hypot(p[0]-q[i][0],p[1]-q[i][1]));let d=u*L.reduce((a,b)=>a+b,0),i=0;while(i<L.length-1&&d>L[i])d-=L[i++];const k=d/L[i];return[q[i][0]+(q[i+1][0]-q[i][0])*k,q[i][1]+(q[i+1][1]-q[i][1])*k]};
+function reactorGlow(b,t,depth){
+  if(b.type!=='reactor'||b.state!=='active'||b.upg>0||designId(b)!=='alt1')return;
+  const p=picOf(b),kx=p.k,ky=p.k*p.sy,[px,py]=P(b.gx+1,b.gy+1),sig='|'+fitSig(b),T=t+b.id*1.7;
+  // one part: baked from picture px [x, y, w, h], shown with its middle moved to (mx, my) if given
+  const part=(key,[x,y,w,h],draw,alpha,mx=x+w/2,my=y+h/2)=>{bakeOnce(key+sig,{x:0,y:0,w:w*kx,h:h*ky},()=>{const c=app.ctx;c.save();c.scale(kx,ky);c.translate(-x,-y);draw(c);c.restore()});
+    spr(key+sig,px+(mx-w/2-p.ax)*kx,py+(my-h/2-p.ay)*ky,depth,{alpha,add:true})};
+  const box=[402,355,132,120],step=Math.floor(T*9),f=T*9%1,n=(step*5+(step>>2)*3)%RX.bolts;
+  part('rxCore',box,c=>{rxPath(c,RX.core);c.clip();rxGlow(c,RX.hub[0],RX.hub[1],75,.8)},.3+.22*Math.sin(T*2.1)+.12*Math.sin(T*13));
+  part('rxBolt'+n,box,c=>rxBolts(c,n),step%7===5?.25:1-.55*f);
+  RX.tubes.forEach((q,i)=>part('rxTube'+i,i?[550,370,86,138]:[274,216,88,132],c=>{for(const o of q){rxPath(c,o);c.fillStyle='rgba(70,200,255,.75)';c.fill()}},.3+.28*Math.sin(T*2.1-i*1.2)));
+  part('rxLens',[RX.lens[0]-RX.lens[2],RX.lens[1]-RX.lens[2],RX.lens[2]*2,RX.lens[2]*2],c=>rxGlow(c,...RX.lens,.9),.5+.4*Math.sin(T*2.1-2.4));
+  RX.pipes.forEach((q,i)=>{for(let j=0;j<(i?1:3);j++){const u=(T*(i?.55:.16)+j/3+i*.3)%1,[x,y]=along(q,u);part('rxPulse',[0,0,30,30],c=>rxGlow(c,15,15,14,1),Math.min(1,u*8,(1-u)*8)*.9,x,y)}});
+}
+
 /* the level badge sits at the building's base: on the front corner, or a side corner if a building in front hides that */
 function badgeSpot(b){const s=DEF[b.type].size,d=depthB(b);
   const hidden=p=>app.S.b.some(o=>{if(o===b||depthB(o)<=d)return false;const e=BC.get(o.id);if(!e)return false;const q=e.box,m=14;return p[0]>q.x+m&&p[0]<q.x+q.w-m&&p[1]>q.y+m&&p[1]<q.y+q.h-m});
@@ -246,7 +275,7 @@ export function render(t){
   for(const d of app.devils)list.push([d.x+d.y,4,d]);
   list.sort((a,b)=>a[0]-b[0]);
   list.forEach((it,i)=>{const dp=100+it[0]*10+i*1e-4;
-    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
+    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
     else if(it[1]===1){const k=rockKey(it[2],it[3],it[4]),b=BOX.get(k);app.stage.img(tx(k),b.x,b.y,dp,{w:b.w,h:b.h})}
     else if(it[1]===2){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,3,it[2],casters,D.dark);const pk=pedKey(it[2]);occ.push(pk?spr(pk,x,y-Math.abs(Math.sin(t*9+it[2].x*5))*.8,dp):spr(astroKey(it[2],t),x,y,dp))}
     else if(it[1]===3){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,carPic(it[2])?8:13,it[2],casters,D.dark);occ.push(spr(roverKey(it[2],t),x,y,dp))}
