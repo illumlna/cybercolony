@@ -65,6 +65,7 @@ function repair(d: Record<string, any>, n: number, okAv: (av: unknown) => boolea
     const bd: Record<string, number> = { prog: 1, hp: DEF[b.type as BuildingType].hp, upg: 0, cd: 0, ang: 0 };
     for (const k of Object.keys(bd)) { if (b[k] == null) b[k] = bd[k]; else if (!num(b[k])) return false; }
     if (b.style != null && typeof b.style !== 'string') delete b.style;
+    if (b.bare !== true) delete b.bare;
     if (b.type === 'hq') hqs++; maxId = Math.max(maxId, b.id);
   }
   if (hqs !== 1) return false;

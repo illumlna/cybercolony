@@ -12,7 +12,7 @@ import { $, P, cam, closeSheet, fmt, fmtT, sheet, toast } from '../game/env';
 import { esc } from './esc';
 import { ICON, costHTML } from './icons';
 import { QUESTS, bCost, canPay, caps, fleetPower, has, hooks, hq, labB, labSpeed, launch, lootOf, maxHp, maxLvl, pay, repCost, save, sector, sparkle, techCount, techState, upCost } from '../game/colony';
-import { HQSTYLES, HSTYLES, PICS, designId, habStyleId, hqStyle, picOf, pstyles, upTime } from '../art/buildings';
+import { HQSTYLES, HSTYLES, PICS, canBare, designId, habStyleId, hqStyle, picOf, pstyles, upTime } from '../art/buildings';
 import { openFit } from './fit';
 import { THUMB } from '../render/scene';
 import { startMove, startPlacing } from '../game/placing';
@@ -114,6 +114,7 @@ export function openInfo(b){
   if(b.type==='lab')btns+=`<button class="b2 purple" id="toRes">${app.S.rs?'Research · '+Math.floor(100*(1-app.S.rs.left/app.S.rs.total))+'%':'Open research'}</button>`;
   btns+=`<button class="b2 ghost" id="movB">Move</button>`;
   if(picOf(b))btns+=`<button class="b2 ghost" id="fitB">Fit picture</button>`;
+  if(canBare(b))btns+=`<button class="b2 ghost" id="bareB">${b.bare?'Show':'Hide'} base plate</button>`;
   if(b.type!=='hq')btns+=`<button class="b2 red" id="delB">Demolish</button>`;
   sheet.innerHTML=`<div class="sh-head"><div class="shh"><img class="shi" src="${THUMB[b.type]}" alt=""><div><h3>${d.name} · Lv ${b.lvl}</h3><span class="sst">${st}</span></div></div><button class="x" aria-label="Close">✕</button></div>
   <div class="info"><div class="txt">${b.type==='hq'?hqNote(b):''}
@@ -135,6 +136,9 @@ export function openInfo(b){
     if(!av.closet.includes(i)){if(!canPay(o.c)){toast('Need more '+missingTxt(o.c)+' for the '+o.n);return}pay(o.c);av.closet.push(i);toast('Bought: '+o.n)}
     av.wear=av.wear===i?null:i;openInfo(b);save()});
   {const fb=$('fitB');if(fb)fb.onclick=()=>openFit(b)}
+  {const bb=$('bareB');if(bb)bb.onclick=()=>{if(b.bare)delete b.bare;else b.bare=true;const y=sheet.scrollTop;openInfo(b);sheet.scrollTop=y;save();
+    // the window covers the lower part of a phone's screen: bring the building above it, so the change shows
+    if(innerWidth<700){const c=P(b.gx+d.size/2,b.gy+d.size/2,20);cam.x=c[0];cam.y=c[1]+app.VH*.24/cam.z}}}
   sheet.querySelectorAll('[data-sty]').forEach(e=>e.onclick=()=>{b.style=e.dataset.sty;sparkle(b);openInfo(b);save()});
   const sa=$('styAll');if(sa)sa.onclick=()=>{let n=0;for(const h of app.S.b)if(h.type==='habitat'&&h!==b){h.style=habStyleId(b);n++}toast(n?'Design applied to '+n+' more habitat'+(n>1?'s':''):'This is your only habitat');save()};
   const del=$('delB');if(del){let armed=false;del.onclick=()=>{
@@ -294,7 +298,7 @@ export function liveResearch(){
   const rr=$('rsRush');if(rr){const c=Bk.rushCost(Bk.researchLeft(app.S));rr.hidden=!(sp>0&&(app.S.res.credit>0||Bk.bankLvl(app.S)));rr.disabled=!E.canPay(app.S,c);rr.innerHTML='Finish now '+costHTML(c)}
 }
 export function sheetSig(){
-  if(app.sheetMode==='info'&&app.selected){const b=app.selected;return['i',b.id,b.style||'',b.state,b.lvl,b.upg>0,Math.ceil(b.hp/10),canPay(upCost(b)),canPay(repCost(b)),E.damaged(app.S).length,canPay(E.repairAllCost(app.S)),app.S.fe<1,app.S.fw<1,Bk.buildLeft(app.S,b)?[E.canPay(app.S,Bk.rushCost(Bk.buildLeft(app.S,b))),Math.ceil(Bk.buildLeft(app.S,b)/3)]:''].join()}
+  if(app.sheetMode==='info'&&app.selected){const b=app.selected;return['i',b.id,b.style||'',!!b.bare,b.state,b.lvl,b.upg>0,Math.ceil(b.hp/10),canPay(upCost(b)),canPay(repCost(b)),E.damaged(app.S).length,canPay(E.repairAllCost(app.S)),app.S.fe<1,app.S.fw<1,Bk.buildLeft(app.S,b)?[E.canPay(app.S,Bk.rushCost(Bk.buildLeft(app.S,b))),Math.ceil(Bk.buildLeft(app.S,b)/3)]:''].join()}
   if(app.sheetMode==='contest')return['c',app.contest?app.contest.tries.length:-1,app.contest?'':[Math.ceil(app.S.contests.cool),canPay(K.contestFee(K.contestRival(app.S))),canPay(K.contestCreditFee(K.contestRival(app.S))),K.hackerLvl(app.S),K.contestRival(app.S).name,app.S.contests.n,K.rivalScore(app.S,K.contestRival(app.S))].join()].join();
   if(app.sheetMode==='battle')return['b',app.S.stage,Math.ceil(app.S.cool),!!app.mission,fleetPower(),C.enemyPower(app.S,100),has('hangar'),app.S.rivals.map(r=>r.name).join()].join();
   if(app.sheetMode==='research'){const l=labB();return['r',app.S.rs?app.S.rs.id:'',techCount(),l?l.lvl+l.state:'',labSpeed()>0,Object.values(TIER).map(T=>canPay(T.cost)?1:0).join('')].join()}

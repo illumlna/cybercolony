@@ -952,3 +952,13 @@ describe('worlds', () => {
     expect(isOpen('europa', best)).toBe(false);
   });
 });
+
+describe('hidden base plates', () => {
+  it('stay hidden in a save, and a broken value is dropped', () => {
+    const g = game();
+    g.S.b[0].bare = true;
+    expect(parseSave(JSON.stringify(g.S), () => ({}))!.S.b[0].bare).toBe(true);
+    (g.S.b[0] as unknown as { bare: unknown }).bare = 'yes';
+    expect('bare' in parseSave(JSON.stringify(g.S), () => ({}))!.S.b[0]).toBe(false);
+  });
+});

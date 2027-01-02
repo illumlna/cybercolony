@@ -70,8 +70,12 @@ function shadow(b,cast){
     const g=lg(P(cx,cy),P(cx+len,cy+len*.15),[[0,'rgba(55,20,8,.45)'],[.7,'rgba(55,20,8,.18)'],[1,'rgba(55,20,8,0)']]);
     poly([P(cx-.1,cy-.5),P(cx+len,cy+len*.15-.04),P(cx+len,cy+len*.15+.04),P(cx-.1,cy+.5)],g,false);
     return}
+  // without its plate a building has a soft shadow on the ground instead of the plate's square one
+  if(!cast&&bareSig(b)){const[x,y]=P(b.gx+s/2,b.gy+s/2),c=app.ctx;c.save();c.translate(x,y);c.scale(1,HH/HW);const r=s*HW*.98,g=c.createRadialGradient(0,0,r*.45,0,0,r);
+    g.addColorStop(0,'rgba(30,16,14,.5)');g.addColorStop(1,'rgba(30,16,14,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,r,0,TAU);c.fill();c.restore();return}
   const k=(SH_H[b.type]||.4)*(1+.18*(b.lvl-1));const x0=b.gx+.1,y0=b.gy+.1,x1=b.gx+s-.1,y1=b.gy+s-.1;
   if(!cast){for(const[e,a]of[[.16,.08],[.09,.12],[.03,.16]])poly([P(x0-e,y0-e),P(x1+e,y0-e),P(x1+e,y1+e),P(x0-e,y1+e)],`rgba(45,16,6,${a})`,false);return}
+  if(bareSig(b))return; // the cast shadow starts at the plate's edge
   const g=lg(P(x1,y0),P(x1+k,y0),[[0,'rgba(60,22,10,.42)'],[.7,'rgba(60,22,10,.16)'],[1,'rgba(60,22,10,0)']]);
   poly([P(x0,y0),P(x1+k,y0+k*.15),P(x1+k,y1+k*.15),P(x0,y1)],g,false);
 }
@@ -423,8 +427,24 @@ export const basePic=b=>(b.type==='hq'?hqStyle(b)!=='helix'&&drawn(hqStyle(b)):b
 export const designId=b=>b.type==='hq'?hqStyle(b):styleId(b);
 export const fitSig=b=>{const f=fits[fitKey(b.type,designId(b))];return f?f.k+','+f.ax+','+f.ay+','+f.sy:''}; // so only buildings of the fitted design redraw
 export const picOf=b=>{const p=basePic(b),f=p&&fits[fitKey(b.type,designId(b))];return f?{...p,...f}:p};
+/* hidden base plates (b.bare): each of these designs has a mask, made by hand, that keeps the building and drops the plate painted
+   under it. Masks load when a building first needs one; until then it shows with its plate */
+const MASKS=import.meta.glob('../assets/bare/*.webp',{eager:true,query:'?url',import:'default'});
+const BARE={habitat:'alt1 habitat2',hq:'alt2 hq3',drill:'alt4 drill5',hacker:'alt2 hacker3',bank:'painted bank',fashion:'painted fashion',storage:'painted storage',
+  extractor:'alt1 extractor2',solar:'alt1 solar2',greenhouse:'alt1 greenhouse2',mine:'alt1 mine2',turret:'alt1 turret2',missile:'alt1 missile2',railgun:'alt1 railgun2',lab:'alt1 lab2',
+  shieldgen:'alt1 shieldgen3',reactor:'alt1 reactor2',terraform:'alt1 terraform2',hangar:'alt1 hangar2',spaceport:'alt1 spaceport3',ring:'alt1 ring4'};
+const bareName=b=>{const[id,n]=(BARE[b.type]||'').split(' ');return n&&designId(b)===id?n:''},bareMask={},barePic={};
+export const canBare=b=>!!bareName(b);
+/* the picture without its plate, or null while the plate shows */
+export function bareImg(b){
+  const n=b.bare?bareName(b):'';if(!n)return null;if(barePic[n])return barePic[n];
+  const m=bareMask[n]||=Object.assign(new Image(),{src:MASKS[`../assets/bare/${n}.webp`]}),im=basePic(b).img;
+  if(!m.complete||!m.naturalWidth||!im.complete||!im.naturalWidth)return null;
+  const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');
+  x.drawImage(im,0,0);x.globalCompositeOperation='destination-in';x.drawImage(m,0,0,c.width,c.height);return barePic[n]=c}
+export const bareSig=b=>b.bare&&canBare(b)?bareImg(b)?'bare':'bare?':'';
 /* draws the building's picture; false when it has none */
-function drawPic(b,cx,cy){const p=picOf(b);if(!p)return false;if(p.img.complete){const[px,py]=P(cx,cy);app.ctx.drawImage(p.img,px-p.ax*p.k,py-p.ay*p.k*p.sy,p.img.naturalWidth*p.k,p.img.naturalHeight*p.k*p.sy)}return true}
+function drawPic(b,cx,cy){const p=picOf(b);if(!p)return false;if(p.img.complete){const[px,py]=P(cx,cy);app.ctx.drawImage(bareImg(b)||p.img,px-p.ax*p.k,py-p.ay*p.k*p.sy,p.img.naturalWidth*p.k,p.img.naturalHeight*p.k*p.sy)}return true}
 export const HQSTYLES=[{id:'alt2',n:'Helix Tower 3'},{id:'helix',n:'Helix Tower'},{id:'alt1',n:'Helix Tower 2'},{id:'spire',n:'Twisted Spire'},{id:'villa',n:'Villa Tower'},{id:'glass',n:'Glass Tower'}];
 export const hqStyle=b=>b.style||DEFSTYLE.hq;
 app.thumbMode=false;

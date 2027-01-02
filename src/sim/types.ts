@@ -52,6 +52,8 @@ export interface Building {
   cd: number;
   ang: number;
   style?: string;
+  /** the base plate painted under the building is hidden */
+  bare?: boolean;
   salvo?: number;
 }
 
