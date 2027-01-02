@@ -393,6 +393,15 @@ function gatePortal(b,t,depth){
     front('sgCrate',[131,553,51,58],c=>{c.beginPath();pts.forEach(([x,y])=>c.lineTo(x,y));c.closePath();c.clip();c.drawImage(p.img,0,0)},Math.min(1,q*8,(1-q)*6),ax+(bx-ax)*e,ay+(by-ay)*e,.95,false)}
 }
 
+/* the Greenhouse: every few seconds a light glides round its polished dome. Picture px: the dome's middle, its radius, and how far
+   its front bulges down. The steps of the glide are baked once and shared by all greenhouses */
+const DOME={x:319.5,y:166,r:163,f:89,n:22};
+function domeShine(b,t,depth){
+  if(b.type!=='greenhouse'||b.state!=='active'||b.upg>0||designId(b)!=='alt1')return;
+  const u=((t+b.id*2.7)%7)/1.7;if(u>=1)return;const i=Math.floor(u*DOME.n),{x,y,r,f,n}=DOME;
+  partsOf(b,depth)('ghShine'+i,[x-r,y-r,r*2,r+f],c=>{const lon=(i+.5)/n*3-1.5;
+    for(let j=-5;j<=5;j++){const e=l=>{const s=Math.sin(Math.max(-1.57,Math.min(1.57,l)));return Array.from({length:25},(_,k)=>{const v=k/24*Math.PI;return[x+r*s*Math.sin(v),v<Math.PI/2?y-r*Math.cos(v):y-f*Math.cos(v)]})},p=e(lon+j*.035).concat(e(lon+j*.035+.037).reverse());
+      c.beginPath();p.forEach((q,k)=>k?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();c.fillStyle=`rgba(225,255,255,${.62*(1-Math.abs(j)/6)**1.3})`;c.fill()}},Math.sin(u*Math.PI)**.6)}
 /* the Solar Mirror at work: light glides round the mirrors, the energy ball pulses and throws small bolts at the petals.
    Picture px: the glass mask's box, the dish's hub and how flat it lies, the ball [x,y,r] */
 const SM={img:new Image(),box:[235,50,495,300],hub:[481,283],flat:.72,ball:[481.3,180.6,40]};SM.img.src=glassUrl;
@@ -522,7 +531,7 @@ export function render(t){
   for(const d of app.devils)list.push([d.x+d.y,4,d]);
   list.sort((a,b)=>a[0]-b[0]);
   list.forEach((it,i)=>{const dp=100+it[0]*10+i*1e-4;
-    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);terraformLife(it[2],t,dp+5e-5);portTraffic(it[2],t,dp+5e-5);ringLights(it[2],t,dp+5e-5);elevatorRide(it[2],t,dp+5e-5);gatePortal(it[2],t,dp+5e-5);mirrorShine(it[2],t,dp+5e-5);hangarTraffic(it[2],t,dp+5e-5);workSite(it[2],t,dp);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
+    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);domeShine(it[2],t,dp+5e-5);terraformLife(it[2],t,dp+5e-5);portTraffic(it[2],t,dp+5e-5);ringLights(it[2],t,dp+5e-5);elevatorRide(it[2],t,dp+5e-5);gatePortal(it[2],t,dp+5e-5);mirrorShine(it[2],t,dp+5e-5);hangarTraffic(it[2],t,dp+5e-5);workSite(it[2],t,dp);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
     else if(it[1]===1){const k=rockKey(it[2],it[3],it[4]),b=BOX.get(k);app.stage.img(tx(k),b.x,b.y,dp,{w:b.w,h:b.h})}
     else if(it[1]===2){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,3,it[2],casters,D.dark);const pk=pedKey(it[2]);occ.push(pk?spr(pk,x,y-Math.abs(Math.sin(t*9+it[2].x*5))*.8,dp):spr(astroKey(it[2],t),x,y,dp))}
     else if(it[1]===3){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,carPic(it[2])?8:13,it[2],casters,D.dark);occ.push(spr(roverKey(it[2],t),x,y,dp))}
