@@ -264,6 +264,50 @@ function portTraffic(b,t,depth){
   if(main>0)for(const[ex,ey]of[[62,-44],[78,-24]])fly('spMain',[0,0,70,70],c=>rxGlow(c,35,35,34,1),main*op*(.8+.2*Math.sin(t*29+ex)),mx+ex*z,my+ey*z,z*(.7+main*.5));
 }
 
+/* the Hangar at work: a fighter rolls out of the door, takes off from the ramp, comes back, lands there and is pushed in again.
+   Picture px: the door's opening and its sill, where the fighter stands on the ramp and deep inside, lamps; then seconds of each part */
+const HF={img:new Image(),w:172,door:[[352,419],[533,524],[533,373],[357,278]],sill:[352,419,.58],ramp:[352,520],deep:[612,370],red:[[431,212],[783,21]],amber:[[470,186],[747,42]],
+  rows:[[[352,441],[222,517]],[[492,510],[354,592]]],round:[[522,606],[424,665],[621,665],[522,724]],weld:[402,352],out:4.5,warm:1.6,leave:4.6,away:6,land:5.6,stand:2.6,back:5.5,rest:6};HF.img.src=portShipUrl;
+/* the fighter at second s of its round: [x, y on the ground, height, lift jets, main engines, opacity], or null when it is out of sight */
+function fighterAt(s){
+  const[rx,ry]=HF.ramp,[ix,iy]=HF.deep,roll=(u,j)=>[ix+(rx-ix)*u,iy+(ry-iy)*u,0,0,j,1];
+  if(s<HF.out)return roll(ease(s/HF.out),.25);
+  s-=HF.out;if(s<HF.warm)return[rx,ry,0,s/HF.warm,.25+.4*s/HF.warm,1];
+  s-=HF.warm;if(s<HF.leave){const u=s/HF.leave,k=Math.max(0,(u-.35)/.65)**2.2;return[rx-760*k,ry+130*k,80*ease(Math.min(1,u/.35))+270*k,1-k,.65+.35*u,Math.min(1,(1-u)*6)]}
+  s-=HF.leave+HF.away;if(s<0)return null;
+  if(s<HF.land){const u=s/HF.land;if(u<.6){const k=(1-u/.6)**2.2;return[rx+560*k,ry-250*k,90+230*k,1-.6*k,.6*k+.1,Math.min(1,u*9)]}return[rx,ry,90*(1-ease((u-.6)/.4)),1,.1,1]}
+  s-=HF.land;if(s<HF.stand)return[rx,ry,0,Math.max(0,.7-s*1.4),0,1];
+  s-=HF.stand;return s<HF.back?roll(1-ease(s/HF.back),0):null}
+function hangarTraffic(b,t,depth){
+  if(b.type!=='hangar'||b.state!=='active'||b.upg>0||designId(b)!=='alt1'||!HF.img.complete||!HF.img.naturalWidth)return;
+  const round=HF.out+HF.warm+HF.leave+HF.away+HF.land+HF.stand+HF.back+HF.rest,s=(t+b.id*2.3+HF.rest)%round,f=fighterAt(s),part=partsOf(b,depth),on=f&&(f[2]>0||f[3]>0||f[4]>0);
+  const lamp=(key,rgb)=>(x,y,a,z=1)=>part(key,[0,0,44,44],c=>{const g=c.createRadialGradient(22,22,0,22,22,21);g.addColorStop(0,'rgba(255,255,240,1)');g.addColorStop(.25,`rgba(${rgb},.9)`);g.addColorStop(1,`rgba(${rgb},0)`);c.fillStyle=g;c.fillRect(0,0,44,44)},a,x,y,z),
+    red=lamp('hgRed','255,60,70'),amber=lamp('hgAmb','255,175,50'),blue=lamp('hgBlue','70,225,255');
+  HF.red.forEach(([x,y],i)=>red(x,y,Math.max(0,Math.sin(t*3+i*Math.PI))**4,1.1));
+  HF.amber.forEach(([x,y],i)=>amber(x,y,on?Math.max(0,Math.sin(t*9+i*Math.PI)):.12,1.2));
+  // lights run down both sides of the ramp while the fighter moves, and wait dimly otherwise
+  if(!b.bare){for(const[a,e]of HF.rows)for(let i=0;i<6;i++){const u=i/5;amber(a[0]+(e[0]-a[0])*u,a[1]+(e[1]-a[1])*u,on?.15+.85*Math.max(0,Math.sin(t*7-i*1.05))**2:.16,.5)}
+    HF.round.forEach(([x,y],i)=>blue(x,y,.25+.6*Math.max(0,Math.sin(t*2-i*1.57)),.8))}
+  // someone is welding inside now and then
+  if(Math.sin(t*.9+b.id)>.1&&Math.sin(t*23)+Math.sin(t*37)>-.3)blue(...HF.weld,.55+.4*Math.sin(t*61),1.5);
+  if(!f)return;
+  const[x,y,z,jet,main,op]=f,w=HF.w,h=w*HF.img.naturalHeight/HF.img.naturalWidth,mx=x+w*.06,my=y-h*.34-z+(z>0?Math.sin(t*3)*2:0),[sx,sy,sl]=HF.sill,inside=!z&&x>HF.ramp[0]+1,near=clamp(1-z/260,0,1)*op;
+  const shade=c=>{c.translate(95,65);c.rotate(-.5);c.scale(1,.46);const g=c.createRadialGradient(0,0,15,0,0,82);g.addColorStop(0,'rgba(12,16,34,.7)');g.addColorStop(.55,'rgba(12,16,34,.42)');g.addColorStop(1,'rgba(12,16,34,0)');c.fillStyle=g;c.fillRect(-90,-90,180,180)};
+  if(inside){ // partly behind the door frame: what has not passed the sill shows through the opening only
+    const p=picOf(b),[px,py]=P(b.gx+1,b.gy+1),ky=p.k*p.sy,X=170,Y=230,W=380,Hh=400,box={x:0,y:0,w:W*p.k,h:Hh*ky},key='hgRoll'+b.id,n=Math.floor(t*30)+'|'+fitSig(b),at={x:px+(X-p.ax)*p.k,y:py+(Y-p.ay)*ky,w:box.w,h:box.h};
+    if(!app.stage.has(key)||onScreen(at)&&b.hgN!==n){Object.defineProperty(b,'hgN',{value:n,writable:true,configurable:true});bakeInto(key,box,Math.min(zoomScale(),4),()=>{const c=app.ctx,lift=40;c.save();c.scale(p.k,ky);c.translate(-X,-Y);
+      c.beginPath();HF.door.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.closePath();c.moveTo(sx,sy-lift);c.lineTo(X,sy-lift-(sx-X)*sl);c.lineTo(X,Y+Hh);c.lineTo(533,Y+Hh);c.lineTo(533,sy+(533-sx)*sl-lift);c.closePath();c.clip();
+      c.save();c.translate(x-90,y-62);shade(c);c.restore();c.drawImage(HF.img,mx-w/2,my-h/2,w,h);
+      const d=clamp((x-430)/110,0,1);if(d>0){c.globalCompositeOperation='source-atop';c.fillStyle=`rgba(14,16,28,${d*.72})`;c.fillRect(X,Y,W,Hh)}c.restore()})}
+    app.stage.img(key,at.x,at.y,depth+1e-5,{w:at.w,h:at.h});return}
+  const top=partsOf(b,z>60?900:depth+1e-5);
+  part('hgShade',[0,0,190,130],shade,near,x+5,y+3,1+(1-near)*.3,false);
+  if(jet>0)part('hgWash',[0,0,210,130],c=>{c.translate(105,65);c.scale(1,.6);const g=c.createRadialGradient(0,0,0,0,0,100);g.addColorStop(0,'rgba(190,250,255,.95)');g.addColorStop(.4,'rgba(60,205,255,.6)');g.addColorStop(1,'rgba(40,150,255,0)');c.fillStyle=g;c.fillRect(-105,-105,210,210)},near*jet*(.5+.14*Math.sin(t*31)),x,y+4,1,false);
+  if(jet>0&&z>4)for(const[jx,jy]of[[-36,30],[26,24]])top('hgJet',[0,0,34,84],c=>{c.translate(17,12);c.scale(.3,1.35);const g=c.createRadialGradient(0,0,0,0,8,44);g.addColorStop(0,'rgba(235,255,255,1)');g.addColorStop(.3,'rgba(110,235,255,.95)');g.addColorStop(.65,'rgba(30,160,255,.55)');g.addColorStop(1,'rgba(30,130,255,0)');c.fillStyle=g;c.fillRect(-56,-12,112,70)},jet*op*(.8+.2*Math.sin(t*37+jx)),mx+jx,my+jy+26,1,false);
+  top('hgShip',[0,0,w,h],c=>c.drawImage(HF.img,0,0,w,h),op,mx,my,1,false);
+  if(main>0)for(const[ex,ey]of[[.25,-.25],[.33,-.13]])top('hgMain',[0,0,64,64],c=>{const g=c.createRadialGradient(32,32,0,32,32,31);g.addColorStop(0,'rgba(235,255,255,1)');g.addColorStop(.3,'rgba(90,215,255,.85)');g.addColorStop(1,'rgba(30,130,255,0)');c.fillStyle=g;c.fillRect(0,0,64,64)},main*op*(.8+.2*Math.sin(t*29+ex*50)),mx+ex*w,my+ey*h,.6+main*.6);
+}
+
 /* the Orbital Ring at work: lights run round the ring, the thrusters under it breathe and the hub's lamp pulses.
    Picture px: the light strips' ellipse, the hub's lamp, the thrusters [x,y,size] */
 const OR={at:[480,232],r:[380,191],hub:[480,215],jets:[[479,138,0.7],[216,218,0.85],[740,218,0.85],[214,481,1],[748,481,1],[480,537,1]]};
@@ -464,7 +508,7 @@ export function render(t){
   for(const d of app.devils)list.push([d.x+d.y,4,d]);
   list.sort((a,b)=>a[0]-b[0]);
   list.forEach((it,i)=>{const dp=100+it[0]*10+i*1e-4;
-    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);terraformLife(it[2],t,dp+5e-5);portTraffic(it[2],t,dp+5e-5);ringLights(it[2],t,dp+5e-5);elevatorRide(it[2],t,dp+5e-5);gatePortal(it[2],t,dp+5e-5);mirrorShine(it[2],t,dp+5e-5);workSite(it[2],t,dp);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
+    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);terraformLife(it[2],t,dp+5e-5);portTraffic(it[2],t,dp+5e-5);ringLights(it[2],t,dp+5e-5);elevatorRide(it[2],t,dp+5e-5);gatePortal(it[2],t,dp+5e-5);mirrorShine(it[2],t,dp+5e-5);hangarTraffic(it[2],t,dp+5e-5);workSite(it[2],t,dp);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
     else if(it[1]===1){const k=rockKey(it[2],it[3],it[4]),b=BOX.get(k);app.stage.img(tx(k),b.x,b.y,dp,{w:b.w,h:b.h})}
     else if(it[1]===2){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,3,it[2],casters,D.dark);const pk=pedKey(it[2]);occ.push(pk?spr(pk,x,y-Math.abs(Math.sin(t*9+it[2].x*5))*.8,dp):spr(astroKey(it[2],t),x,y,dp))}
     else if(it[1]===3){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,carPic(it[2])?8:13,it[2],casters,D.dark);occ.push(spr(roverKey(it[2],t),x,y,dp))}
