@@ -7,6 +7,7 @@ import { HH, HW, P, cam, clamp } from '../game/env';
 import { WORLD, area, dayInfo, maxHp, occAt, stormLeft } from '../game/colony';
 import { TEAL, TH, blackout, hex, poly } from '../art/kit';
 import wheelUrl from '../assets/buildings/mine-wheel.webp';
+import cabinUrl from '../assets/buildings/elevator-cabin.webp';
 import portShipUrl from '../assets/buildings/spaceport-ship.webp';
 import { HQSTYLES, PICS, picOf, fitSig, bareSig, designId, pstyles, HSTYLES, drawBuilding, drawShadow, links, upTime } from '../art/buildings';
 import { PEOPLE, PH, buildPaths, crystalDeposit, drawPerson, drawRoad, roadTiles, roadsReady, depthB, drawAstronaut, drawBoulder, drawLamp, drawPaths, MOONISO, MT } from '../art/ground';
@@ -274,6 +275,33 @@ function ringLights(b,t,depth){
   part('orHub',[0,0,170,90],c=>{for(const[w,a]of[[15,.25],[6,.95]]){c.strokeStyle=`rgba(40,220,245,${a})`;c.lineWidth=w;c.beginPath();c.ellipse(85,45,56,28,0,0,TAU);c.stroke()}},.5+.5*Math.sin(t*2),hx,hy,1,false);
 }
 
+/* the Space Elevator at work: a cable runs from the ring on its dock up into space, and the cabin rides it. Picture px:
+   the ring's opening, the cabin's width and its lowest place in the shaft, and where cable and cabin fade out */
+const SE={img:new Image(),hole:[480.5,153.5,52.5,24],w:92,low:335,fade:[2600,6200],shaft:2,up:15,space:3,down:13};SE.img.src=cabinUrl;
+function elevatorRide(b,t,depth){
+  if(b.type!=='elevator'||b.state!=='active'||b.upg>0||designId(b)!=='alt1'||!SE.img.complete||!SE.img.naturalWidth)return;
+  const p=picOf(b),part=partsOf(b,depth),front=partsOf(b,depth+1e-5),inside=partsOf(b,depth-8e-5),[cx,cy,rx,ry]=SE.hole,[px,py]=P(b.gx+1,b.gy+1),ky=p.k*p.sy;
+  // the cable: one short strip stretched up to the fade, and one that fades out. Seen through the gap between the pillars too
+  const strip=(key,fade)=>bakeOnce(key,{x:-5,y:0,w:10,h:16},()=>{const c=app.ctx;
+    for(const[w,col]of[[9,'rgba(70,215,245,.13)'],[5,'rgba(70,215,245,.28)'],[2.6,'rgba(38,46,74,.95)'],[1.5,'rgba(150,240,255,1)']]){c.fillStyle=col;c.fillRect(-w/2,0,w,16)}
+    if(fade){const g=c.createLinearGradient(0,0,0,16);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.12,'rgba(0,0,0,.95)');g.addColorStop(1,'rgba(0,0,0,0)');c.globalCompositeOperation='destination-out';c.fillStyle=g;c.fillRect(-6,-1,12,18);c.globalCompositeOperation='source-over'}});
+  strip('seCable',false);strip('seCableEnd',true);
+  const cable=(key,y0,y1,dp)=>app.stage.img(tx(key),px+(cx-p.ax)*p.k-5,py+(y0-p.ay)*ky,dp,{w:10,h:(y1-y0)*ky});
+  cable('seCableEnd',cy-SE.fade[1],cy-SE.fade[0],depth);cable('seCable',cy-SE.fade[0],cy+ry+4,depth);cable('seCable',290,490,depth-9e-5);
+  // the cabin: waits in the shaft, glides out of the ring, gets faster and faster, is away in space, comes down and brakes
+  let s=(t+b.id*2.3)%(SE.shaft+SE.up+SE.space+SE.down),u=0; // u: seconds into the ride
+  if((s-=SE.shaft)>=0){if(s<SE.up)u=s;else if((s-=SE.up)<SE.space)u=SE.up;else u=SE.up*(1-(s-SE.space)/SE.down)}
+  const h=SE.w*SE.img.naturalHeight/SE.img.naturalWidth,y=SE.low-130*u-5.1*u**2.5,up=cy-y,near=Math.max(0,1-Math.abs(y-cy)/210),a=clamp((SE.fade[1]-500-up)/2200,0,1),z=1-.3*clamp(up/SE.fade[1],0,1);
+  // light pulses run up the cable
+  for(let i=0;i<3;i++){const v=(t/5+i/3)%1;part('seDot',[0,0,40,90],c=>{c.translate(20,45);c.scale(.45,1);orBlue(c,0,0,44,1)},Math.min(1,v*8)*(1-v)*.95,cx,cy-40-v*(SE.fade[1]-900))}
+  part('seRing',[0,0,170,100],c=>{for(const[w,q]of[[16,.3],[6,.95]]){c.strokeStyle=`rgba(80,230,250,${q})`;c.lineWidth=w;c.beginPath();c.ellipse(85,50,rx+6,ry+5,0,0,TAU);c.stroke()}},.25+.12*Math.sin(t*2)+.6*near,cx,cy);
+  const cab=y-h/2>cy+ry?inside:front;
+  if(a>0){cab('seCabin',[0,0,SE.w,h],c=>c.drawImage(SE.img,0,0,SE.w,h),a,cx,y,z,false);
+    if(u>0&&u<SE.up&&y+h/2<cy)cab('seJet',[0,0,90,70],c=>{c.translate(45,30);c.scale(1,.7);orBlue(c,0,0,42,.9)},a*(.6+.2*Math.sin(t*23)),cx,y+h*.5*z,z)}
+  // the front of the ring and the dock again, over whatever is still inside the ring
+  partsOf(b,depth+2e-5)('seLip',[cx-rx-4,cy,2*rx+8,220],c=>{c.beginPath();c.ellipse(cx,cy,rx,ry,0,Math.PI,0,true);c.lineTo(cx+rx+4,cy);c.lineTo(cx+rx+4,cy+220);c.lineTo(cx-rx-4,cy+220);c.lineTo(cx-rx-4,cy);c.closePath();c.clip();c.drawImage(p.img,0,0)},1,undefined,undefined,1,false);
+}
+
 /* the level badge sits at the building's base: on the front corner, or a side corner if a building in front hides that */
 function badgeSpot(b){const s=DEF[b.type].size,d=depthB(b);
   const hidden=p=>app.S.b.some(o=>{if(o===b||depthB(o)<=d)return false;const e=BC.get(o.id);if(!e)return false;const q=e.box,m=14;return p[0]>q.x+m&&p[0]<q.x+q.w-m&&p[1]>q.y+m&&p[1]<q.y+q.h-m});
@@ -350,7 +378,7 @@ export function render(t){
   for(const d of app.devils)list.push([d.x+d.y,4,d]);
   list.sort((a,b)=>a[0]-b[0]);
   list.forEach((it,i)=>{const dp=100+it[0]*10+i*1e-4;
-    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);terraformLife(it[2],t,dp+5e-5);portTraffic(it[2],t,dp+5e-5);ringLights(it[2],t,dp+5e-5);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
+    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);terraformLife(it[2],t,dp+5e-5);portTraffic(it[2],t,dp+5e-5);ringLights(it[2],t,dp+5e-5);elevatorRide(it[2],t,dp+5e-5);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
     else if(it[1]===1){const k=rockKey(it[2],it[3],it[4]),b=BOX.get(k);app.stage.img(tx(k),b.x,b.y,dp,{w:b.w,h:b.h})}
     else if(it[1]===2){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,3,it[2],casters,D.dark);const pk=pedKey(it[2]);occ.push(pk?spr(pk,x,y-Math.abs(Math.sin(t*9+it[2].x*5))*.8,dp):spr(astroKey(it[2],t),x,y,dp))}
     else if(it[1]===3){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,carPic(it[2])?8:13,it[2],casters,D.dark);occ.push(spr(roverKey(it[2],t),x,y,dp))}
