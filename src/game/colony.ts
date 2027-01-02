@@ -73,9 +73,9 @@ function boomAt(x,y,z,sc){
   for(let i=0;i<5*sc;i++){const a=Math.random()*TAU,v=20+Math.random()*30;
     app.fx.push({k:'deb',x,y,z,ox:0,oy:0,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.5-50,t:.6+Math.random()*.3,rot:Math.random()*TAU})}
 }
-function weldSpark(b){const s=DEF[b.type].size;const x=b.gx+.2+Math.random()*(s-.4),y=b.gy+.2+Math.random()*(s-.4);
-  for(let i=0;i<4;i++){const a=Math.random()*TAU,v=20+Math.random()*30;app.fx.push({k:'p',x,y,z:6+Math.random()*16,ox:0,oy:0,vx:Math.cos(a)*v,vy:-Math.random()*30,t:.25+Math.random()*.25,c:'#fff3b0'})}
-  app.fx.push({k:'flash',x,y,z:10,t:.06,r:.25,c:[200,230,255]})}
+function weldSpark(b){const s=DEF[b.type].size,zz=app.weldZ?app.weldZ(b):6;const x=b.gx+.2+Math.random()*(s-.4),y=b.gy+.2+Math.random()*(s-.4);
+  for(let i=0;i<4;i++){const a=Math.random()*TAU,v=20+Math.random()*30;app.fx.push({k:'p',x,y,z:zz+Math.random()*3,ox:0,oy:0,vx:Math.cos(a)*v,vy:-Math.random()*30,t:.25+Math.random()*.25,c:'#fff3b0'})}
+  app.fx.push({k:'flash',x,y,z:zz,t:.06,r:.25,c:[200,230,255]})}
 export function sparkle(b){const s=DEF[b.type].size;
   for(let i=0;i<26*s;i++){const a=Math.random()*TAU,r=Math.random()*.5*s;
     app.fx.push({k:'star',x:b.gx+s/2+Math.cos(a)*r,y:b.gy+s/2+Math.sin(a)*r,z:4+Math.random()*30*s,vz:20+Math.random()*30,t:.8+Math.random()*.7,max:1.5})}

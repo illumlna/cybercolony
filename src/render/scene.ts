@@ -11,7 +11,7 @@ import glassUrl from '../assets/buildings/mirror-glass.webp';
 import portalUrl from '../assets/buildings/gate-portal.webp';
 import cabinUrl from '../assets/buildings/elevator-cabin.webp';
 import portShipUrl from '../assets/buildings/spaceport-ship.webp';
-import { HQSTYLES, PICS, picOf, fitSig, bareSig, designId, pstyles, HSTYLES, drawBuilding, drawShadow, links, upTime } from '../art/buildings';
+import { HQSTYLES, PICS, picOf, fitSig, bareSig, designId, pstyles, HSTYLES, drawBuilding, drawShadow, links, upTime, bHeight, siteAt } from '../art/buildings';
 import { PEOPLE, PH, buildPaths, crystalDeposit, drawPerson, drawRoad, roadTiles, roadsReady, depthB, drawAstronaut, drawBoulder, drawLamp, drawPaths, MOONISO, MT } from '../art/ground';
 import { carBack, carFace, carPic, collectLights, drawCar, drawDrone, droneLeft, dronePic, drawRover, drawShip, missionPos, roverFrame } from '../art/units';
 
@@ -57,7 +57,7 @@ function shapeOf(b,t){
   SHAPES.set(k,m);return m;
 }
 function bSig(b){const g=DEF[b.type].gun;
-  return[fitSig(b),bareSig(b),b.type,b.gx,b.gy,b.lvl,b.style||'',!!picOf(b)?.img.complete,links(b),b.state,b.state==='building'||b.state==='repair'?Math.round(b.prog*12):0,b.upg>0,
+  return[fitSig(b),bareSig(b),b.type,b.gx,b.gy,b.lvl,b.style||'',!!picOf(b)?.img.complete,links(b),b.state,b.state==='building'||b.state==='repair'?Math.round(b.prog*48):0,b.upg>0,
     g?Math.round((b.ang||0)/(TAU/48)):0,!!app.mission,b.type==='missile'&&(b.cd<DEF.missile.gun.cd*.55||!app.S.raidOn),b.type==='lab'&&!!app.S.rs,b.type==='solar'&&stormLeft()>0].join('|')}
 function bakeBuilding(b,t,s){
   const m=shapeOf(b,t),o=P(b.gx,b.gy),box={x:o[0]+m.dx,y:o[1]+m.dy,w:m.w,h:m.h},e=BC.get(b.id);
@@ -356,6 +356,38 @@ function mirrorShine(b,t,depth){
     for(let j=1;j<=5;j++){r=br+j*11;const s=a+((j*7+k*3)%5-2)*.07;c.lineTo(100+Math.cos(s)*r,100+Math.sin(s)*r)}for(const[q,col]of[[7,'rgba(180,90,255,.35)'],[2.6,'rgba(245,215,255,1)']]){c.lineWidth=q;c.strokeStyle=col;c.stroke()}},life*.95,bx,by)}
 }
 
+/* work on a building, live over its picture: a glowing layer at the height that is being printed, small drones that fly round it
+   and weld its edge, lamps on the corners of the site. Blue for a new building, gold for an upgrade, orange for a repair */
+app.weldZ=b=>b.upg>0?4+Math.random()*bHeight(b)*.7:siteAt(b).z+1; // where the simulation's sparks fly
+const WS={n:['70,225,250','205,252,255'],u:['255,190,70','255,240,200'],r:['255,140,60','255,225,190']};
+function siteSprites(k){const[a,w]=WS[k],r=c=>{const g=c.createRadialGradient(0,0,0,0,0,10);g.addColorStop(0,`rgba(${w},1)`);g.addColorStop(.3,`rgba(${a},.75)`);g.addColorStop(1,`rgba(${a},0)`);c.fillStyle=g;c.fillRect(-10,-10,20,20)};
+  bakeOnce('wsDot'+k,{x:-10,y:-10,w:20,h:20},()=>r(app.ctx));
+  bakeOnce('wsBeam'+k,{x:0,y:-2,w:8,h:4},()=>{const c=app.ctx;c.fillStyle=`rgba(${a},.4)`;c.fillRect(0,-1.5,8,3);c.fillStyle=`rgba(${w},1)`;c.fillRect(0,-.45,8,.9)});
+  // one tile's layer; bigger sites stretch it
+  bakeOnce('wsLayer'+k,{x:-HW-4,y:-HH-4,w:2*HW+8,h:2*HH+8},()=>{const c=app.ctx,q=(i,j)=>[(i-j)*HW,(i+j-1)*HH],path=m=>{c.beginPath();for(const p of[q(m,m),q(1-m,m),q(1-m,1-m),q(m,1-m)])c.lineTo(p[0],p[1]);c.closePath()};
+    path(.04);c.fillStyle=`rgba(${a},.2)`;c.fill();c.strokeStyle=`rgba(${a},.35)`;c.lineWidth=.5;c.beginPath();for(let i=1;i<6;i++){const f=.04+i*.92/6;c.moveTo(...q(f,.04));c.lineTo(...q(f,.96));c.moveTo(...q(.04,f));c.lineTo(...q(.96,f))}c.stroke();
+    for(const[l,col]of[[5,`rgba(${a},.22)`],[2.6,`rgba(${a},.6)`],[1,`rgba(${w},1)`]]){path(.04);c.lineWidth=l;c.strokeStyle=col;c.stroke()}})}
+bakeOnce('wsDrone',{x:-9,y:-8,w:18,h:15},()=>{const c=app.ctx;c.lineJoin='round';c.strokeStyle='#1d2540';c.lineWidth=.8;
+  for(const s of[-1,1]){c.beginPath();c.moveTo(0,-1);c.lineTo(s*6,-3.4);c.stroke();c.fillStyle='rgba(200,240,255,.5)';c.beginPath();c.ellipse(s*6,-4.6,3,1,0,0,TAU);c.fill();c.stroke();c.fillStyle='#8d97ad';c.fillRect(s*6-.8,-4.4,1.6,1.8)}
+  c.fillStyle='#f4f7fb';c.beginPath();c.ellipse(0,0,4.6,3.3,0,0,TAU);c.fill();c.stroke();c.fillStyle='#c3cbda';c.beginPath();c.ellipse(0,1,4.2,2.2,0,0,Math.PI);c.fill();
+  c.fillStyle='#27d3ee';c.beginPath();c.arc(0,.6,1.35,0,TAU);c.fill();c.stroke();c.fillStyle='#ffb43c';c.fillRect(-3.4,-2,1.5,.9);c.fillRect(1.9,-2,1.5,.9);c.beginPath();c.moveTo(0,3.2);c.lineTo(0,5.2);c.stroke()});
+bakeOnce('wsPost',{x:-3,y:-13,w:6,h:15},()=>{const c=app.ctx;c.lineWidth=.7;c.strokeStyle='#1d2540';c.fillStyle='#aab3c6';c.beginPath();c.ellipse(0,0,2.4,1.3,0,0,TAU);c.fill();c.stroke();
+  for(let i=0;i<4;i++){c.fillStyle=i%2?'#2a3046':'#ffc23d';c.fillRect(-.9,-2.6-i*2.2,1.8,2.2)}c.strokeRect(-.9,-9.2,1.8,8.8);c.fillStyle='#eafcff';c.beginPath();c.arc(0,-10.6,1.6,0,TAU);c.fill();c.stroke()});
+function workSite(b,t,dp){
+  const up=b.upg>0&&b.state==='active',k=b.state==='building'?'n':b.state==='repair'?'r':up?'u':'';if(!k||b===app.movingB)return;siteSprites(k);
+  const s=DEF[b.type].size,cx=b.gx+s/2,cy=b.gy+s/2,H=up?bHeight(b):0,{z,u}=up?{u:1,z:H*(.5-.5*Math.cos(t*.8+b.id))}:siteAt(b),front=dp+6e-5,back=dp-2e-5;
+  // corner lamps blink one after the other
+  [[0,0],[1,0],[1,1],[0,1]].forEach(([i,j],n)=>{const[x,y]=P(b.gx+(i?s-.05:.05),b.gy+(j?s-.05:.05)),d=i+j?front:back;spr('wsPost',x,y,d);spr('wsDot'+k,x,y-10.6,d,{s:.55,add:true,alpha:.25+.75*Math.max(0,Math.sin(t*4-n*1.57))})});
+  const[lx,ly]=P(cx,cy,z);spr('wsLayer'+k,lx,ly,front,{s:s*Math.max(.05,u),alpha:(up?.5:.8)+.15*Math.sin(t*6+b.id)});
+  const n=s>1?3:2;for(let i=0;i<n;i++){
+    const a=t*(i%2?-.75:.9)+i*TAU/n+b.id,r=s*(.56+.07*Math.sin(t*1.3+i*2)),dx=Math.cos(a),dy=Math.sin(a),far=dx+dy<0,d=up&&far?back:front+1e-6*(i+2);
+    const[x,y]=P(cx+dx*r,cy+dy*r,z+15+4*s+2.5*Math.sin(t*2.6+i*1.9)),w=a+.55*Math.sin(t*2.1+i*2.4),e=.46*s*u/Math.max(Math.abs(Math.cos(w)),Math.abs(Math.sin(w))),[qx,qy]=P(cx+Math.cos(w)*e,cy+Math.sin(w)*e,z);
+    // the laser works in bursts
+    if(Math.sin(t*3.1+i*2.2+b.id)>-.55){const X=qx-x,Y=qy-(y+5),bk='wsBeam'+k,f=.7+.3*Math.sin(t*41+i);app.stage.img(tx(bk),x,y+5,d,{w:Math.hypot(X,Y),h:3.2,oy:.5,rot:Math.atan2(Y,X),alpha:f,add:true});
+      spr('wsDot'+k,qx,qy,d,{s:.75+.35*Math.sin(t*37+i*3),add:true})}
+    spr('wsDrone',x,y,d+1e-7,{s:s>1?.95:.72})}
+}
+
 /* the level badge sits at the building's base: on the front corner, or a side corner if a building in front hides that */
 function badgeSpot(b){const s=DEF[b.type].size,d=depthB(b);
   const hidden=p=>app.S.b.some(o=>{if(o===b||depthB(o)<=d)return false;const e=BC.get(o.id);if(!e)return false;const q=e.box,m=14;return p[0]>q.x+m&&p[0]<q.x+q.w-m&&p[1]>q.y+m&&p[1]<q.y+q.h-m});
@@ -432,7 +464,7 @@ export function render(t){
   for(const d of app.devils)list.push([d.x+d.y,4,d]);
   list.sort((a,b)=>a[0]-b[0]);
   list.forEach((it,i)=>{const dp=100+it[0]*10+i*1e-4;
-    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);terraformLife(it[2],t,dp+5e-5);portTraffic(it[2],t,dp+5e-5);ringLights(it[2],t,dp+5e-5);elevatorRide(it[2],t,dp+5e-5);gatePortal(it[2],t,dp+5e-5);mirrorShine(it[2],t,dp+5e-5);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
+    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);terraformLife(it[2],t,dp+5e-5);portTraffic(it[2],t,dp+5e-5);ringLights(it[2],t,dp+5e-5);elevatorRide(it[2],t,dp+5e-5);gatePortal(it[2],t,dp+5e-5);mirrorShine(it[2],t,dp+5e-5);workSite(it[2],t,dp);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
     else if(it[1]===1){const k=rockKey(it[2],it[3],it[4]),b=BOX.get(k);app.stage.img(tx(k),b.x,b.y,dp,{w:b.w,h:b.h})}
     else if(it[1]===2){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,3,it[2],casters,D.dark);const pk=pedKey(it[2]);occ.push(pk?spr(pk,x,y-Math.abs(Math.sin(t*9+it[2].x*5))*.8,dp):spr(astroKey(it[2],t),x,y,dp))}
     else if(it[1]===3){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,carPic(it[2])?8:13,it[2],casters,D.dark);occ.push(spr(roverKey(it[2],t),x,y,dp))}
@@ -490,7 +522,7 @@ export function render(t){
     go.fillStyle(b.type==='hq'?0x78500a:0x14162e,b.type==='hq'?.92:.85).fillRoundedRect(x-w/2,y-h-1,w,h,3.5)
       .lineStyle(1,0xffc94a,b.type==='hq'?1:.75).strokeRoundedRect(x-w/2,y-h-1,w,h,3.5);
     app.stage.text('lv'+b.id,String(b.lvl),x,y-h/2-1,2202,8.5,'#fff6ea')}
-  for(const b of app.S.b){if(b===app.movingB)continue;const r=barOf(b);if(!r)continue;const s=DEF[b.type].size;const[x,y]=P(b.gx+s/2,b.gy+s/2,30+s*16);
+  for(const b of app.S.b){if(b===app.movingB)continue;const r=barOf(b);if(!r)continue;const s=DEF[b.type].size;const[x,y]=P(b.gx+s/2,b.gy+s/2,b.state==='building'||b.state==='repair'||b.upg>0?bHeight(b)+12+4*s:30+s*16);
     go.fillStyle(0x14162e,.8).fillRect(x-19,y-3,38,6).fillStyle(hx(r.col),1).fillRect(x-18,y-2,36*r.f,4)}
   app.floaters.forEach((f,i)=>{const s=DEF[f.b.type].size;const[x,y]=P(f.b.gx+s/2,f.b.gy+s/2,48+s*18+(2-f.t)*16);
     app.stage.text('fl'+i,f.txt,x,y-4,2203,12,'#ffc94a',Math.min(1,f.t),true)});

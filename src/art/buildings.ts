@@ -446,8 +446,13 @@ export function bareImg(b){
   const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');
   x.drawImage(im,0,0);x.globalCompositeOperation='destination-in';x.drawImage(m,0,0,c.width,c.height);return barePic[n]=c}
 export const bareSig=b=>b.bare&&canBare(b)?bareImg(b)?'bare':'bare?':'';
+/* a picture in one flat colour, its light and dark kept a little: the hologram of a building to come */
+const TINTS=new WeakMap();
+function tinted(im,col){let m=TINTS.get(im);if(!m)TINTS.set(im,m={});if(m[col])return m[col];
+  const c=document.createElement('canvas');c.width=(im.naturalWidth||im.width)/2;c.height=(im.naturalHeight||im.height)/2;const x=c.getContext('2d');
+  x.drawImage(im,0,0,c.width,c.height);x.globalCompositeOperation='source-atop';x.globalAlpha=.72;x.fillStyle=col;x.fillRect(0,0,c.width,c.height);return m[col]=c}
 /* draws the building's picture; false when it has none */
-function drawPic(b,cx,cy){const p=picOf(b);if(!p)return false;if(p.img.complete){const[px,py]=P(cx,cy);app.ctx.drawImage(bareImg(b)||p.img,px-p.ax*p.k,py-p.ay*p.k*p.sy,p.img.naturalWidth*p.k,p.img.naturalHeight*p.k*p.sy)}return true}
+function drawPic(b,cx,cy,tint){const p=picOf(b);if(!p)return false;if(p.img.complete){const[px,py]=P(cx,cy);const im=bareImg(b)||p.img;app.ctx.drawImage(tint?tinted(im,tint):im,px-p.ax*p.k,py-p.ay*p.k*p.sy,p.img.naturalWidth*p.k,p.img.naturalHeight*p.k*p.sy)}return true}
 export const HQSTYLES=[{id:'alt2',n:'Helix Tower 3'},{id:'helix',n:'Helix Tower'},{id:'alt1',n:'Helix Tower 2'},{id:'spire',n:'Twisted Spire'},{id:'villa',n:'Villa Tower'},{id:'glass',n:'Glass Tower'}];
 export const hqStyle=b=>b.style||DEFSTYLE.hq;
 app.thumbMode=false;
@@ -552,7 +557,7 @@ function hqScaled(b,f){if(b.type!=='hq')return f();const[ox,oy]=P(b.gx,b.gy);app
 export function drawBuilding(b,t){app.TEX=!app.thumbMode;try{hqScaled(b,()=>drawBuildingInner(b,t))}finally{app.TEX=false}}
 function drawBuildingInner(b,t){
   const d=DEF[b.type],s=b.type==='hq'?2:d.size,x0=b.gx,y0=b.gy,x1=x0+s,y1=y0+s,cx=x0+s/2,cy=y0+s/2,L=b.lvl;
-  if(b.state==='building'){drawScaffold(b);return}
+  if(b.state==='building'||b.state==='repair'&&!b.done){drawSite(b,t);return}
   const night=false,joins=b.type==='habitat'||(b.type==='greenhouse'&&L>=5);
   if(joins)corridors(b,false,.3);
   // the first Helix Tower has no square slab of its own: it stands on the Glass Tower's and ends at its tiles' front edges (its ramps reach further)
@@ -1050,13 +1055,23 @@ function drawBuildingInner(b,t){
   }
 }
 
-function drawScaffold(b){
-  const s=DEF[b.type].size,x0=b.gx+.12,y0=b.gy+.12,x1=b.gx+s-.12,y1=b.gy+s-.12,h=14+8*s;
-  const hp=h*b.prog;
-  poly([P(x0,y0),P(x1,y0),P(x1,y1),P(x0,y1)],'rgba(120,80,60,.35)');
-  if(hp>2)prism(x0+.1,y0+.1,x1-.1,y1-.1,0,hp,'#e8e2d8','#cfc6b8','#b9ae9e');
-  app.ctx.strokeStyle='#ffb03a';app.ctx.lineWidth=1.4;
-  for(const[x,y] of[[x0,y1],[x1,y1],[x1,y0]]){const a=P(x,y,0),c=P(x,y,h);app.ctx.beginPath();app.ctx.moveTo(a[0],a[1]);app.ctx.lineTo(c[0],c[1]);app.ctx.stroke()}
-  for(const z of[h*.5,h]){app.ctx.beginPath();const a=P(x0,y1,z),c=P(x1,y1,z),e=P(x1,y0,z);app.ctx.moveTo(a[0],a[1]);app.ctx.lineTo(c[0],c[1]);app.ctx.lineTo(e[0],e[1]);app.ctx.stroke()}
+/* how far a building site has come: u = how much of the base plate is laid, z = how high the building is printed */
+export function siteAt(b){const H=bHeight(b)+4;if(b.state==='repair')return{H,u:1,z:H*b.prog};
+  const p=b.prog,k=Math.max(0,(p-.14)/.86);return{H,u:Math.min(1,p/.14),z:H*k}}
+/* a building site: the finished building, cut off at the height that is printed so far, and its hologram above that.
+   A building under repair shows burnt above the line. The drones and the glowing layer are drawn live (workSite in scene.ts) */
+function drawSite(b,t){
+  const s=DEF[b.type].size,x0=b.gx,y0=b.gy,x1=x0+s,y1=y0+s,cx=x0+s/2,cy=y0+s/2,{H,u,z}=siteAt(b),c=app.ctx,rep=b.state==='repair',done=Object.assign({},b,{state:'active',done:1});
+  // the same extent from first to last, so the texture always has room
+  c.fillStyle='rgba(0,0,0,.02)';{const a=P(x0,y1),r=P(x1,y0),q=P(x1,y1);c.fillRect(a[0]-3,P(x0,y0)[1]-H-4,r[0]-a[0]+6,2);c.fillRect(q[0],q[1]+5,2,2)}
+  if(!rep){poly([P(x0+.04,y0+.04),P(x1-.04,y0+.04),P(x1-.04,y1-.04),P(x0+.04,y1-.04)],'rgba(34,40,62,.34)');
+    c.setLineDash([5,3.5]);poly([P(x0+.06,y0+.06),P(x1-.06,y0+.06),P(x1-.06,y1-.06),P(x0+.06,y1-.06)],null,'rgba(120,235,250,.75)');c.setLineDash([])}
+  // above the line: hologram, or the burnt building
+  c.save();c.globalAlpha=rep?1:.3+.05*Math.sin(t*5+b.id);
+  if(!drawPic(done,cx,cy,rep?'#2b2430':'#3fd6f2')&&rep)drawBuildingInner(done,t);c.restore();
+  // below it: the real thing. The cut follows the outline of a block as high as the line
+  const m=.5*(1-u),a=x0-.02+m*s,e=y0-.02+m*s,g=x1+.02-m*s,h=y1+.02-m*s,pad=u<1?0:16;
+  c.save();c.beginPath();[P(a,h,z),P(a,e,z),P(g,e,z),P(g,h,0),P(a,h,0)].forEach((p,i)=>i===2?(c.lineTo(p[0],p[1]),c.lineTo(...P(g,e,0)),c.lineTo(P(g,e,0)[0]+pad,P(g,e,0)[1]+pad)):i===3?c.lineTo(p[0],p[1]+pad):i===4?(c.lineTo(p[0]-pad,p[1]+pad),c.lineTo(p[0],p[1])):c.lineTo(p[0],p[1]));c.closePath();c.clip();
+  drawBuildingInner(done,t);c.restore();
 }
 export const upTime=b=>(DEF[b.type].time*(b.lvl+1)||12*(b.lvl+1))*(tech('nano')?.75:1);
