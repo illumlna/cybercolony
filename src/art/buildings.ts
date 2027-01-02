@@ -127,7 +127,7 @@ function tinted(im,col){let m=TINTS.get(im);if(!m)TINTS.set(im,m={});if(m[col])r
    how far out, how far to the side and how high; kick = how far the barrel jumps back */
 const gun=(url,at,box,rest,tip,kick)=>({img:Object.assign(new Image(),{src:url}),at,box,rest,tip,kick});
 export const GUN_N=48,GUNS={
-  turret:gun(gunTurretUrl,[320,150],[-230,-200,460,300],1.57,[226,19,60],15),
+  turret:gun(gunTurretUrl,[320,150],[-280,-250,560,360],1.7,[272,25,85],15),
   railgun:gun(gunRailUrl,[312,212],[-220,-210,440,290],1.57,[204,25,78],24),
   missile:gun(gunMissileUrl,[315,232],[-120,-230,240,290],-1.3,[62,29,196],0)};
 export const gunOf=b=>{const g=GUNS[b.type];return g&&g.img.complete&&g.img.naturalWidth?g:null};
