@@ -15,7 +15,6 @@ import spaceport3Url from '../assets/buildings/spaceport3.webp';
 import terraform2Url from '../assets/buildings/terraform2.webp';
 import reactor2Url from '../assets/buildings/reactor2.webp';
 import shieldgen3Url from '../assets/buildings/shieldgen3.webp';
-import shieldgen2Url from '../assets/buildings/shieldgen2.webp';
 import greenhouse2Url from '../assets/buildings/greenhouse2.webp';
 import drill3Url from '../assets/buildings/drill3.webp';
 import drill4Url from '../assets/buildings/drill4.webp';
@@ -166,7 +165,7 @@ export const DESIGNS={
   hq:[{id:'alt2',n:'Helix Tower 3',p:pic(hq3Url,128/831,423.4,929.9,.5/.5663)}],
   habitat:[{id:'alt1',n:'Painted',p:pic(habitat2Url,.1002,319.5,448.6,.929)},{id:'villa',n:'Cantilever Villa'}],
   drill:[{id:'alt4',n:'New',p:pic(drill5Url,64/640,319.4,380.0,.5/.5983)},{id:'alt2',n:'New 2',p:pic(drill3Url,64/640,319.4,298.1,.5/.5953)},{id:'alt3',n:'New 3',p:pic(drill4Url,64/640,319.5,331.2,.5/.5962)}],
-  shieldgen:[{id:'alt1',n:'New',p:pic(shieldgen3Url,64/640,319.5,400.0,.5/.5694)},{id:'alt2',n:'New 2',p:pic(shieldgen2Url,68/640,318,396,.5/.55)}],
+  shieldgen:[{id:'alt1',n:'New',p:pic(shieldgen3Url,64/640,319.5,400.0,.5/.5694)}],
   hacker:[{id:'alt2',n:'New',p:pic(hacker3Url,64/640,319.4,454.8,.5/.5671)}],
   bank:[{id:'painted',n:'New',p:pic(bankUrl,64/640,319.8,363.3,.5/.5301)}],
   storage:[{id:'painted',n:'New',p:pic(storageUrl,.1002,319.5,337.7,.84)}],

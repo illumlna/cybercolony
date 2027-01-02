@@ -163,7 +163,7 @@ function shCells(grp){const c=app.ctx,q=.17,R=q/Math.sqrt(3)*.98;c.save();shPath
   c.restore()}
 function shRing(front){const c=app.ctx;c.save();for(const[w,s]of[[2.6,'rgba(95,215,255,.3)'],[.8,'rgba(215,250,255,.95)']]){c.lineWidth=w;c.strokeStyle=s;c.beginPath();c.ellipse(0,0,SH_A,SH_B,0,front?0:Math.PI,front?Math.PI:TAU);c.stroke()}c.restore()}
 function shieldField(b,t,depth){
-  if(b.type!=='shieldgen'||b.state!=='active'||b.upg>0||!['alt1','alt2'].includes(designId(b)))return;
+  if(b.type!=='shieldgen'||b.state!=='active'||b.upg>0||designId(b)!=='alt1')return;
   bakeOnce('shDome',shBox,shDome);for(let g=0;g<SH_G;g++)bakeOnce('shCells'+g,shBox,()=>shCells(g));
   for(const f of[0,1])bakeOnce('shRing'+f,{x:-SH_A-2,y:-SH_B-2,w:SH_A*2+4,h:SH_B*2+4},()=>shRing(f));
   const[x,y]=P(b.gx+.5,b.gy+.5),hot=app.drones.length>0,T=hot?1.6:4,u=(t/T)%1,h=u*.96,s=Math.sqrt(1-h*h),ra=Math.min(1,u*6,(1-u)*4)*(hot?1:.7);
