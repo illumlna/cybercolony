@@ -13,7 +13,7 @@ import cabinUrl from '../assets/buildings/elevator-cabin.webp';
 import portShipUrl from '../assets/buildings/spaceport-ship.webp';
 import { HQSTYLES, PICS, picOf, fitSig, bareSig, designId, pstyles, HSTYLES, drawBuilding, drawShadow, links, upTime, bHeight, siteAt } from '../art/buildings';
 import { PEOPLE, PH, buildPaths, crystalDeposit, drawPerson, drawRoad, roadTiles, roadsReady, depthB, drawAstronaut, drawBoulder, drawLamp, drawPaths, MOONISO, MT } from '../art/ground';
-import { carBack, carFace, carPic, collectLights, drawCar, drawDrone, droneLeft, dronePic, drawRover, drawShip, missionPos, roverFrame } from '../art/units';
+import { carBack, carFace, carPic, collectLights, drawCar, drawDrone, droneLeft, dronePic, drawRover, missionPos, roverFrame } from '../art/units';
 
 /* ---------- render: the Phaser stage (src/render/stage.ts), fed by the procedural art above ----------
    Buildings, rocks, lamps, colonists, rovers, drones and the ship are drawn once into textures with the
@@ -116,7 +116,6 @@ function bakeSprites(){
     for(let f=0;f<RF;f++)bakeOnce('rover'+k+'m'+f,{x:-24,y:-28,w:48,h:40},()=>drawRover({x:0,y:0,a,wait:0},f/RF*TAU/36))}
   for(const[kind,size]of[['scout',1.35],['heavy',1.8],['lancer',1.15],['siege',2.4],['boss',3]]){const z=droneZ({kind}),[F,T]=DF[kind];
     for(let f=0;f<F;f++)bakeOnce('drone'+kind+f,{x:-52,y:-z-38,w:124,h:z+50},()=>drawDrone({x:0,y:0,kind,size,bob:0,flash:0,hp:1,max:1},f/F*T),4)}
-  for(let i=0;i<4;i++)bakeOnce('ship'+i,{x:-46,y:-44,w:92,h:80},()=>{const keep=app.mission;app.mission={t:6,x:0,y:0,ship:i};try{drawShip(0)}finally{app.mission=keep}},4);
 }
 const rockKey=(x,y,k)=>{const key='rock'+x+','+y+','+k;if(!BOX.has(key)){const[sx,sy]=P(x+.5,y+.55);bakeOnce(key,{x:sx-26,y:sy-24,w:58,h:38},()=>drawBoulder(x,y,k),4)}return key};
 /* animation frames: rover wheels (3 spokes turning at 12 rad/s repeat every TAU/36 s); drone rotors (a 2-blade line
@@ -278,9 +277,24 @@ function fighterAt(s){
   if(s<HF.land){const u=s/HF.land;if(u<.6){const k=(1-u/.6)**2.2;return[rx+560*k,ry-250*k,90+230*k,1-.6*k,.6*k+.1,Math.min(1,u*9)]}return[rx,ry,90*(1-ease((u-.6)/.4)),1,.1,1]}
   s-=HF.land;if(s<HF.stand)return[rx,ry,0,Math.max(0,.7-s*1.4),0,1];
   s-=HF.stand;return s<HF.back?roll(1-ease(s/HF.back),0):null}
+/* a battle takes the fighter out of its usual round: [x, y, height, lift jets, main engines, opacity, size] while the mission lasts,
+   from wherever it was at launch; when the battle is over it comes in and lands. HB: what each hangar's fighter is doing */
+const HB=new Map();
+const battleHangar=()=>app.mission&&app.S.b.find(b=>b.type==='hangar'&&b.state==='active'&&!(b.upg>0)&&designId(b)==='alt1');
+function battleFlight(b,t,usual){
+  let r=HB.get(b.id);const m=app.mission,landAt=HF.out+HF.warm+HF.leave+HF.away,round=landAt+HF.land+HF.stand+HF.back+HF.rest;
+  if(m&&battleHangar()===b){
+    if(r?.m!==m){const f=usual(r?.off||0);HB.set(b.id,r={m,off:r?.off||0,from:f&&[f[0],f[1],f[2]]})}
+    const[rx,ry]=HF.ramp,a=r.from||[...HF.deep,0],off=a[0]<rx-1&&a[2]>0,T=off?a:[rx,ry,0],roll=off?0:1.7*clamp(Math.hypot(a[0]-rx,a[1]-ry)/300,0,1),s=6-m.t;
+    if(s<roll){const k=ease(s/roll);return[a[0]+(rx-a[0])*k,a[1]+(ry-a[1])*k,a[2]*(1-k),a[2]>0?1-k*.4:0,.35,1,1]}
+    const u=s-roll,w=off?0:.5;if(u<w)return[...T,u/w,.35+.5*u/w,1,1];
+    const v=(u-w)/3.1;if(v>1)return null;const l=off?1:ease(Math.min(1,v/.28)),k=Math.max(0,(v-(off?0:.2))/(off?1:.8))**2.3;
+    return[T[0]-3000*k,T[1]+700*k,T[2]+(off?0:85*l)+1250*k,1-k,.85+.5*k,Math.min(1,(1-v)*7),1+.75*k]}
+  if(r?.m){r.m=null;r.off=((landAt-(t+b.id*2.3+HF.rest))%round+round)%round} // home again: its round goes on with the landing
+  return usual(r?.off||0)}
 function hangarTraffic(b,t,depth){
   if(b.type!=='hangar'||b.state!=='active'||b.upg>0||designId(b)!=='alt1'||!HF.img.complete||!HF.img.naturalWidth)return;
-  const round=HF.out+HF.warm+HF.leave+HF.away+HF.land+HF.stand+HF.back+HF.rest,s=(t+b.id*2.3+HF.rest)%round,f=fighterAt(s),part=partsOf(b,depth),on=f&&(f[2]>0||f[3]>0||f[4]>0);
+  const round=HF.out+HF.warm+HF.leave+HF.away+HF.land+HF.stand+HF.back+HF.rest,f=battleFlight(b,t,off=>fighterAt((t+b.id*2.3+HF.rest+off)%round)),part=partsOf(b,depth),on=f&&(f[2]>0||f[3]>0||f[4]>0);
   const lamp=(key,rgb)=>(x,y,a,z=1)=>part(key,[0,0,44,44],c=>{const g=c.createRadialGradient(22,22,0,22,22,21);g.addColorStop(0,'rgba(255,255,240,1)');g.addColorStop(.25,`rgba(${rgb},.9)`);g.addColorStop(1,`rgba(${rgb},0)`);c.fillStyle=g;c.fillRect(0,0,44,44)},a,x,y,z),
     red=lamp('hgRed','255,60,70'),amber=lamp('hgAmb','255,175,50'),blue=lamp('hgBlue','70,225,255');
   HF.red.forEach(([x,y],i)=>red(x,y,Math.max(0,Math.sin(t*3+i*Math.PI))**4,1.1));
@@ -291,7 +305,7 @@ function hangarTraffic(b,t,depth){
   // someone is welding inside now and then
   if(Math.sin(t*.9+b.id)>.1&&Math.sin(t*23)+Math.sin(t*37)>-.3)blue(...HF.weld,.55+.4*Math.sin(t*61),1.5);
   if(!f)return;
-  const[x,y,z,jet,main,op]=f,w=HF.w,h=w*HF.img.naturalHeight/HF.img.naturalWidth,mx=x+w*.06,my=y-h*.34-z+(z>0?Math.sin(t*3)*2:0),[sx,sy,sl]=HF.sill,inside=!z&&x>HF.ramp[0]+1,near=clamp(1-z/260,0,1)*op;
+  const[x,y,z,jet,main,op,big=1]=f,w=HF.w,h=w*HF.img.naturalHeight/HF.img.naturalWidth,mx=x+w*.06,my=y-h*.34-z+(z>0?Math.sin(t*3)*2:0),[sx,sy,sl]=HF.sill,inside=!z&&x>HF.ramp[0]+1,near=clamp(1-z/260,0,1)*op;
   const shade=c=>{c.translate(95,65);c.rotate(-.5);c.scale(1,.46);const g=c.createRadialGradient(0,0,15,0,0,82);g.addColorStop(0,'rgba(12,16,34,.7)');g.addColorStop(.55,'rgba(12,16,34,.42)');g.addColorStop(1,'rgba(12,16,34,0)');c.fillStyle=g;c.fillRect(-90,-90,180,180)};
   if(inside){ // partly behind the door frame: what has not passed the sill shows through the opening only
     const p=picOf(b),[px,py]=P(b.gx+1,b.gy+1),ky=p.k*p.sy,X=170,Y=230,W=380,Hh=400,box={x:0,y:0,w:W*p.k,h:Hh*ky},key='hgRoll'+b.id,n=Math.floor(t*30)+'|'+fitSig(b),at={x:px+(X-p.ax)*p.k,y:py+(Y-p.ay)*ky,w:box.w,h:box.h};
@@ -300,12 +314,12 @@ function hangarTraffic(b,t,depth){
       c.save();c.translate(x-90,y-62);shade(c);c.restore();c.drawImage(HF.img,mx-w/2,my-h/2,w,h);
       const d=clamp((x-430)/110,0,1);if(d>0){c.globalCompositeOperation='source-atop';c.fillStyle=`rgba(24,28,46,${d*.55})`;c.fillRect(X,Y,W,Hh)}c.restore()})}
     app.stage.img(key,at.x,at.y,depth+1e-5,{w:at.w,h:at.h});return}
-  const top=partsOf(b,z>60?900:depth+1e-5);
+  const top=partsOf(b,z>60?app.mission?1104:900:depth+1e-5);
   part('hgShade',[0,0,190,130],shade,near,x+5,y+3,1+(1-near)*.3,false);
   if(jet>0)part('hgWash',[0,0,210,130],c=>{c.translate(105,65);c.scale(1,.6);const g=c.createRadialGradient(0,0,0,0,0,100);g.addColorStop(0,'rgba(190,250,255,.95)');g.addColorStop(.4,'rgba(60,205,255,.6)');g.addColorStop(1,'rgba(40,150,255,0)');c.fillStyle=g;c.fillRect(-105,-105,210,210)},near*jet*(.5+.14*Math.sin(t*31)),x,y+4,1,false);
-  if(jet>0&&z>4)for(const[jx,jy]of[[-36,30],[26,24]])top('hgJet',[0,0,34,84],c=>{c.translate(17,12);c.scale(.3,1.35);const g=c.createRadialGradient(0,0,0,0,8,44);g.addColorStop(0,'rgba(235,255,255,1)');g.addColorStop(.3,'rgba(110,235,255,.95)');g.addColorStop(.65,'rgba(30,160,255,.55)');g.addColorStop(1,'rgba(30,130,255,0)');c.fillStyle=g;c.fillRect(-56,-12,112,70)},jet*op*(.8+.2*Math.sin(t*37+jx)),mx+jx,my+jy+26,1,false);
-  top('hgShip',[0,0,w,h],c=>c.drawImage(HF.img,0,0,w,h),op,mx,my,1,false);
-  if(main>0)for(const[ex,ey]of[[.25,-.25],[.33,-.13]])top('hgMain',[0,0,64,64],c=>{const g=c.createRadialGradient(32,32,0,32,32,31);g.addColorStop(0,'rgba(235,255,255,1)');g.addColorStop(.3,'rgba(90,215,255,.85)');g.addColorStop(1,'rgba(30,130,255,0)');c.fillStyle=g;c.fillRect(0,0,64,64)},main*op*(.8+.2*Math.sin(t*29+ex*50)),mx+ex*w,my+ey*h,.6+main*.6);
+  if(jet>0&&z>4)for(const[jx,jy]of[[-36,30],[26,24]])top('hgJet',[0,0,34,84],c=>{c.translate(17,12);c.scale(.3,1.35);const g=c.createRadialGradient(0,0,0,0,8,44);g.addColorStop(0,'rgba(235,255,255,1)');g.addColorStop(.3,'rgba(110,235,255,.95)');g.addColorStop(.65,'rgba(30,160,255,.55)');g.addColorStop(1,'rgba(30,130,255,0)');c.fillStyle=g;c.fillRect(-56,-12,112,70)},jet*op*(.8+.2*Math.sin(t*37+jx)),mx+jx*big,my+(jy+26)*big,big,false);
+  top('hgShip',[0,0,w,h],c=>c.drawImage(HF.img,0,0,w,h),op,mx,my,big,false);
+  if(main>0)for(const[ex,ey]of[[.25,-.25],[.33,-.13]])top('hgMain',[0,0,64,64],c=>{const g=c.createRadialGradient(32,32,0,32,32,31);g.addColorStop(0,'rgba(235,255,255,1)');g.addColorStop(.3,'rgba(90,215,255,.85)');g.addColorStop(1,'rgba(30,130,255,0)');c.fillStyle=g;c.fillRect(0,0,64,64)},main*op*(.8+.2*Math.sin(t*29+ex*50)),mx+ex*w*big,my+ey*h*big,(.6+main*.6)*big);
 }
 
 /* the Orbital Ring at work: lights run round the ring, the thrusters under it breathe and the hub's lamp pulses.
@@ -534,7 +548,10 @@ export function render(t){
     let dx=(ca-sa)*HW,dy=(ca+sa)*HH-(m.t<.25?40:0);const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
     gd.lineStyle(2.6,0xe9edef,1).lineBetween(x-dx*6,y-dy*6,x+dx*5,y+dy*5).lineStyle(2.6,0xd9454f,1).lineBetween(x+dx*3,y+dy*3,x+dx*6,y+dy*6);
     const f=3+Math.random()*2.5;app.stage.glow(x-dx*7,y-dy*7,f,[255,162,58],1,1103);app.stage.glow(x-dx*7,y-dy*7,f*.5,[255,246,208],1,1103,true)}
-  if(app.mission){const s=1+(1-app.mission.t/6)*.3,[x,y]=missionPos();spr('ship'+((app.mission.ship||0)%4),x,y+8*s,1104,{s})}
+  // the hangar's own ship flies to battle: out of the New design's door (battleFlight), or straight up from a hangar without that animation
+  if(app.mission&&!battleHangar()&&HF.img.complete&&HF.img.naturalWidth){const p=1-app.mission.t/6,s=1+p*.75,[x,y]=missionPos(),w=22,h=w*HF.img.naturalHeight/HF.img.naturalWidth;
+    bakeOnce('fleetShip',{x:-w/2,y:-h/2,w,h},()=>app.ctx.drawImage(HF.img,-w/2,-h/2,w,h));spr('fleetShip',x,y,1104,{s,alpha:Math.min(1,app.mission.t*2)});
+    app.stage.glow(x+w*.3*s,y-h*.2*s,7*s,[90,215,255],.9,1105)}
 
   // glowing effects
   const ga=app.stage.g(1200,true);

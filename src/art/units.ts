@@ -6,11 +6,7 @@ import { app } from '../game/state';
 import { HH, HW, P } from '../game/env';
 import { WD, area, occAt } from '../game/colony';
 import { extrude, faces, hex, lg, line, poly, rrect } from './kit';
-import { HQK, bHeight, frigate, picOf, hqDims, hqDimsG, hqDimsV, hqStyle, warmFaces } from './buildings';
-import ship1 from '../assets/ships/ship1.webp';
-import ship2 from '../assets/ships/ship2.webp';
-import ship3 from '../assets/ships/ship3.webp';
-import ship4 from '../assets/ships/ship4.webp';
+import { HQK, bHeight, picOf, hqDims, hqDimsG, hqDimsV, hqStyle, warmFaces } from './buildings';
 import scoutUrl from '../assets/drones/scout.webp';
 import bossUrl from '../assets/drones/boss.webp';
 import siegeUrl from '../assets/drones/siege.webp';
@@ -176,12 +172,4 @@ function drawMissile(m,t){
   const f=3+Math.random()*2.5;const g=app.ctx.createRadialGradient(x-dx*7,y-dy*7,0,x-dx*7,y-dy*7,f);g.addColorStop(0,'#fff6d0');g.addColorStop(.5,'#ffa23a');g.addColorStop(1,'rgba(255,120,40,0)');
   app.ctx.fillStyle=g;app.ctx.beginPath();app.ctx.arc(x-dx*7,y-dy*7,f,0,TAU);app.ctx.fill();
 }
-export function missionPos(){const p=1-app.mission.t/6,e=p*p;return P(app.mission.x+e*16,app.mission.y-e*16,8+e*170+p*20)}
-/* painted ships (#70); a mission flies one of them, picked at launch. The pictures face left, so they are mirrored to fly up and right */
-export const SHIPS=[ship1,ship2,ship3,ship4].map(src=>{const i=new Image();i.src=src;return i});
-export function drawShip(t){
-  const p=1-app.mission.t/6;const[x,y]=missionPos(),im=SHIPS[(app.mission.ship||0)%4];
-  app.ctx.save();app.ctx.translate(x,y);app.ctx.rotate(-.42);const s=1+p*.3;app.ctx.scale(s,s);
-  if(im.complete&&im.naturalWidth){app.ctx.rotate(-.1);app.ctx.scale(-1,1);const w=58,h=w*im.naturalHeight/im.naturalWidth;app.ctx.drawImage(im,-w/2,-h/2,w,h)}
-  else frigate(10+Math.random()*7+p*10);app.ctx.restore();
-}
+export function missionPos(){const p=1-app.mission.t/6,e=p*p;return P(app.mission.x-e*9,app.mission.y+e*9,8+e*170+p*20)}

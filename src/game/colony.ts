@@ -10,7 +10,7 @@ import { useWorld } from '../sim/lore';
 import { step } from '../sim/step';
 import { DEF, N, TAU } from '../sim/defs';
 import { app } from './state';
-import { closeSheet, toast } from './env';
+import { P, cam, centerOn, closeSheet, toast } from './env';
 
 // one storey is about 3.5 m; a colonist is about 1.8 m
 export const QUESTS=QS.map(q=>({...q,ok:()=>q.ok(app.S)}));
@@ -83,7 +83,9 @@ export function sparkle(b){const s=DEF[b.type].size;
 
 export function launch(kind,i){
   const m=C.launch(app.S,app.mission,kind,i);if(!m)return;
-  m.ship=Math.floor(Math.random()*4);app.mission=m;closeSheet();toast('Fleet launched at '+m.name);
+  app.mission=m;closeSheet();toast('Fleet launched at '+m.name);
+  // show the hangar when it is out of sight: its ship takes off now
+  const h=app.S.b.find(b=>b.type==='hangar'),[x,y]=P(h.gx+1,h.gy+1),z=cam.z;if(Math.abs(x-cam.x)>app.VW/z*.4||Math.abs(y-cam.y)>app.VH/z*.3)centerOn(h.gx+1,h.gy+1);
 }
 
 /* ---------- colonists ---------- */
