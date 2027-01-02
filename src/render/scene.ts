@@ -7,6 +7,7 @@ import { HH, HW, P, cam, clamp } from '../game/env';
 import { WORLD, area, dayInfo, maxHp, occAt, stormLeft } from '../game/colony';
 import { TEAL, TH, blackout, hex, poly } from '../art/kit';
 import wheelUrl from '../assets/buildings/mine-wheel.webp';
+import portalUrl from '../assets/buildings/gate-portal.webp';
 import cabinUrl from '../assets/buildings/elevator-cabin.webp';
 import portShipUrl from '../assets/buildings/spaceport-ship.webp';
 import { HQSTYLES, PICS, picOf, fitSig, bareSig, designId, pstyles, HSTYLES, drawBuilding, drawShadow, links, upTime } from '../art/buildings';
@@ -302,6 +303,37 @@ function elevatorRide(b,t,depth){
   partsOf(b,depth+2e-5)('seLip',[cx-rx-4,cy,2*rx+8,220],c=>{c.beginPath();c.ellipse(cx,cy,rx,ry,0,Math.PI,0,true);c.lineTo(cx+rx+4,cy);c.lineTo(cx+rx+4,cy+220);c.lineTo(cx-rx-4,cy+220);c.lineTo(cx-rx-4,cy);c.closePath();c.clip();c.drawImage(p.img,0,0)},1,undefined,undefined,1,false);
 }
 
+/* the Star Gate at work: the portal turns, the ring's lamps lock in one after another, then the gate flashes, spins up and a
+   crate comes down the ramp. Picture px: the portal's ellipse [x,y,rx,ry,tilt], the matrix that lays the round swirl into it,
+   its bounding box, the ramp's rails that stand before it, the lamps, the ramp's line */
+const SG={img:new Image(),at:[496.2,301.5,131.5,218.5,155*Math.PI/180],m:[146.7,33.3,33.3,202.7],box:[338,80,318,444],
+  rails:[[484,518],[486,498],[493,488],[512,476],[526,475],[535,483],[538,518]],rail2:[[396,458],[402,428],[419,424],[430,432],[432,456]],
+  lamps:[[492,61],[614,164],[686,342],[670,500],[567,558],[310,336],[296,170],[365,62]],ramp:[[462,452],[262,634]],cycle:16,lock:8.4};SG.img.src=portalUrl;
+function gatePortal(b,t,depth){
+  if(b.type!=='gate'||b.state!=='active'||b.upg>0||designId(b)!=='alt1'||!SG.img.complete||!SG.img.naturalWidth)return;
+  const p=picOf(b),part=partsOf(b,depth),front=partsOf(b,depth+1e-5),[x0,y0,w,h]=SG.box,[cx,cy]=SG.at,s=(t+b.id*3.1)%SG.cycle,after=s-SG.lock;
+  const flash=after>0?Math.exp(-after*1.5)*Math.min(1,after*9):0,k=clamp(after/5,0,1),spin=t*.38+TAU*k*k*(3-2*k);
+  const [px,py]=P(b.gx+1,b.gy+1),ky=p.k*p.sy,box={x:0,y:0,w:w*p.k,h:h*ky},at={x:px+(x0-p.ax)*p.k,y:py+(y0-p.ay)*ky,w:box.w,h:box.h},key='sgPortal'+b.id;
+  // the portal is a picture turned on its own plane, so it is drawn afresh; about 30 times a second and only on screen
+  const n=Math.floor(t*30)+'|'+fitSig(b);
+  if(!app.stage.has(key)||onScreen(at)&&n!==SG.n){SG.n=n;bakeInto(key,box,Math.min(zoomScale(),4),()=>{const c=app.ctx;c.save();c.scale(p.k,ky);c.translate(-x0,-y0);
+    c.save();c.beginPath();c.ellipse(...SG.at,0,TAU);c.clip();c.transform(...SG.m,cx,cy);
+    c.save();c.rotate(-spin);c.drawImage(SG.img,-1.01,-1.01,2.02,2.02);c.restore();
+    c.globalCompositeOperation='lighter';
+    for(let i=0;i<2;i++){const u=(t/4+i/2)%1;c.strokeStyle=`rgba(120,240,255,${.3*Math.sin(u*Math.PI)})`;c.lineWidth=.03;c.beginPath();c.arc(0,0,1-u*.85,0,TAU);c.stroke()} // rings drawn in
+    if(after>0&&after<2){c.strokeStyle=`rgba(210,255,255,${.9*(1-after/2)})`;c.lineWidth=.09;c.beginPath();c.arc(0,0,after/2*1.1,0,TAU);c.stroke()}
+    const g=c.createRadialGradient(0,0,0,0,0,1),e=.16+.07*Math.sin(t*2.3)+flash*.84;g.addColorStop(0,`rgba(225,255,255,${e})`);g.addColorStop(.45,`rgba(120,235,255,${e*.45+flash*.4})`);g.addColorStop(1,`rgba(60,190,255,${flash*.55})`);c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+    c.globalCompositeOperation='destination-out';for(const q of[SG.rails,SG.rail2]){c.beginPath();q.forEach(([x,y])=>c.lineTo(x,y));c.closePath();c.fill()}c.restore()})}
+  app.stage.img(key,at.x,at.y,depth,{w:at.w,h:at.h});
+  // the lamps lock in clockwise and go out after the flash
+  SG.lamps.forEach(([x,y],i)=>{const on=clamp((s-.4-i)*4,0,1)*(after>0?clamp(1-(after-2.5)/1.5,0,1):1),pop=Math.max(0,1-Math.abs(s-.7-i)*2);
+    if(on>0)front('sgLamp',[0,0,90,90],c=>{const g=c.createRadialGradient(45,45,0,45,45,44);g.addColorStop(0,'rgba(255,225,255,1)');g.addColorStop(.3,'rgba(255,110,245,.8)');g.addColorStop(1,'rgba(200,60,255,0)');c.fillStyle=g;c.fillRect(0,0,90,90)},on*(.6+.4*pop+.3*flash),x,y,.8+.5*pop,false)});
+  front('sgHalo',[0,0,500,620],c=>{c.translate(250,310);c.rotate(SG.at[4]);c.scale(.66,1);const g=c.createRadialGradient(0,0,150,0,0,300);g.addColorStop(0,'rgba(90,225,255,.9)');g.addColorStop(1,'rgba(40,150,255,0)');c.fillStyle=g;c.fillRect(-380,-310,760,620)},.08+.03*Math.sin(t*2.3)+flash*.6,cx,cy);
+  // a crate out of the portal, down the ramp: the one painted beside it
+  const q=(after-.5)/4.2;if(q>0&&q<1){const[[ax,ay],[bx,by]]=SG.ramp,e=q*q*(3-2*q),pts=[[133,566],[156,555],[180,567],[180,596],[156,609],[133,596]];
+    front('sgCrate',[131,553,51,58],c=>{c.beginPath();pts.forEach(([x,y])=>c.lineTo(x,y));c.closePath();c.clip();c.drawImage(p.img,0,0)},Math.min(1,q*8,(1-q)*6),ax+(bx-ax)*e,ay+(by-ay)*e,.95,false)}
+}
+
 /* the level badge sits at the building's base: on the front corner, or a side corner if a building in front hides that */
 function badgeSpot(b){const s=DEF[b.type].size,d=depthB(b);
   const hidden=p=>app.S.b.some(o=>{if(o===b||depthB(o)<=d)return false;const e=BC.get(o.id);if(!e)return false;const q=e.box,m=14;return p[0]>q.x+m&&p[0]<q.x+q.w-m&&p[1]>q.y+m&&p[1]<q.y+q.h-m});
@@ -378,7 +410,7 @@ export function render(t){
   for(const d of app.devils)list.push([d.x+d.y,4,d]);
   list.sort((a,b)=>a[0]-b[0]);
   list.forEach((it,i)=>{const dp=100+it[0]*10+i*1e-4;
-    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);terraformLife(it[2],t,dp+5e-5);portTraffic(it[2],t,dp+5e-5);ringLights(it[2],t,dp+5e-5);elevatorRide(it[2],t,dp+5e-5);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
+    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);terraformLife(it[2],t,dp+5e-5);portTraffic(it[2],t,dp+5e-5);ringLights(it[2],t,dp+5e-5);elevatorRide(it[2],t,dp+5e-5);gatePortal(it[2],t,dp+5e-5);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
     else if(it[1]===1){const k=rockKey(it[2],it[3],it[4]),b=BOX.get(k);app.stage.img(tx(k),b.x,b.y,dp,{w:b.w,h:b.h})}
     else if(it[1]===2){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,3,it[2],casters,D.dark);const pk=pedKey(it[2]);occ.push(pk?spr(pk,x,y-Math.abs(Math.sin(t*9+it[2].x*5))*.8,dp):spr(astroKey(it[2],t),x,y,dp))}
     else if(it[1]===3){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,carPic(it[2])?8:13,it[2],casters,D.dark);occ.push(spr(roverKey(it[2],t),x,y,dp))}
