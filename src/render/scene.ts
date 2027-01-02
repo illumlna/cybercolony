@@ -7,6 +7,7 @@ import { HH, HW, P, cam, clamp } from '../game/env';
 import { WORLD, area, dayInfo, maxHp, occAt, stormLeft } from '../game/colony';
 import { TEAL, TH, blackout, hex, poly } from '../art/kit';
 import wheelUrl from '../assets/buildings/mine-wheel.webp';
+import glassUrl from '../assets/buildings/mirror-glass.webp';
 import portalUrl from '../assets/buildings/gate-portal.webp';
 import cabinUrl from '../assets/buildings/elevator-cabin.webp';
 import portShipUrl from '../assets/buildings/spaceport-ship.webp';
@@ -334,6 +335,27 @@ function gatePortal(b,t,depth){
     front('sgCrate',[131,553,51,58],c=>{c.beginPath();pts.forEach(([x,y])=>c.lineTo(x,y));c.closePath();c.clip();c.drawImage(p.img,0,0)},Math.min(1,q*8,(1-q)*6),ax+(bx-ax)*e,ay+(by-ay)*e,.95,false)}
 }
 
+/* the Solar Mirror at work: light glides round the mirrors, the energy ball pulses and throws small bolts at the petals.
+   Picture px: the glass mask's box, the dish's hub and how flat it lies, the ball [x,y,r] */
+const SM={img:new Image(),box:[235,50,495,300],hub:[481,283],flat:.72,ball:[481.3,180.6,40]};SM.img.src=glassUrl;
+function mirrorShine(b,t,depth){
+  if(b.type!=='mirror'||b.state!=='active'||b.upg>0||designId(b)!=='alt1'||!SM.img.complete||!SM.img.naturalWidth)return;
+  const p=picOf(b),front=partsOf(b,depth+1e-5),[x0,y0,w,h]=SM.box,[bx,by,br]=SM.ball,[px,py]=P(b.gx+1,b.gy+1),ky=p.k*p.sy;
+  const box={x:0,y:0,w:w*p.k,h:h*ky},at={x:px+(x0-p.ax)*p.k,y:py+(y0-p.ay)*ky,w:box.w,h:box.h},key='smShine'+b.id,n=Math.floor(t*30)+'|'+fitSig(b);
+  if(!app.stage.has(key)||onScreen(at)&&n!==SM.n){SM.n=n;bakeInto(key,box,Math.min(zoomScale(),4),()=>{const c=app.ctx;c.save();c.scale(p.k,ky);c.translate(-x0,-y0);
+    c.save();c.translate(...SM.hub);c.scale(1,SM.flat);
+    for(let i=0;i<2;i++)for(let j=-9;j<=9;j++){const a=t*.55+i*Math.PI+j*.05;c.fillStyle=`rgba(255,250,225,${.85*(1-Math.abs(j)/10)**1.4})`;c.beginPath();c.moveTo(0,0);c.lineTo(Math.cos(a)*420,Math.sin(a)*420);c.lineTo(Math.cos(a+.052)*420,Math.sin(a+.052)*420);c.fill()}
+    c.restore();c.globalCompositeOperation='destination-in';c.drawImage(SM.img,x0,y0,w,h);c.restore()})}
+  app.stage.img(key,at.x,at.y,depth,{w:at.w,h:at.h,alpha:.8});
+  const pulse=.5+.5*Math.sin(t*2.2);
+  front('smGlow',[0,0,260,260],c=>{const g=c.createRadialGradient(130,130,20,130,130,128);g.addColorStop(0,'rgba(215,130,255,.95)');g.addColorStop(.4,'rgba(165,70,255,.45)');g.addColorStop(1,'rgba(120,40,255,0)');c.fillStyle=g;c.fillRect(0,0,260,260)},.28+.4*pulse,bx,by,.9+.14*pulse);
+  front('smCore',[0,0,80,80],c=>rxGlow(c,40,40,39,1),.25+.45*pulse,bx,by,.9+.25*pulse);
+  // small bolts from the ball to the mirrors, a new pair several times a second
+  const f=Math.floor(t*9+b.id),rnd=i=>{const v=Math.sin(f*12.9898+i*78.233)*43758.5453;return v-Math.floor(v)},life=1-(t*9+b.id-f);
+  for(let i=0;i<2;i++)if(rnd(i)<.6){const k=Math.floor(rnd(i+5)*6);front('smBolt'+k,[0,0,200,200],c=>{const a=k*TAU/6+.3;let r=br;c.beginPath();c.moveTo(100+Math.cos(a)*r,100+Math.sin(a)*r);
+    for(let j=1;j<=5;j++){r=br+j*11;const s=a+((j*7+k*3)%5-2)*.07;c.lineTo(100+Math.cos(s)*r,100+Math.sin(s)*r)}for(const[q,col]of[[7,'rgba(180,90,255,.35)'],[2.6,'rgba(245,215,255,1)']]){c.lineWidth=q;c.strokeStyle=col;c.stroke()}},life*.95,bx,by)}
+}
+
 /* the level badge sits at the building's base: on the front corner, or a side corner if a building in front hides that */
 function badgeSpot(b){const s=DEF[b.type].size,d=depthB(b);
   const hidden=p=>app.S.b.some(o=>{if(o===b||depthB(o)<=d)return false;const e=BC.get(o.id);if(!e)return false;const q=e.box,m=14;return p[0]>q.x+m&&p[0]<q.x+q.w-m&&p[1]>q.y+m&&p[1]<q.y+q.h-m});
@@ -410,7 +432,7 @@ export function render(t){
   for(const d of app.devils)list.push([d.x+d.y,4,d]);
   list.sort((a,b)=>a[0]-b[0]);
   list.forEach((it,i)=>{const dp=100+it[0]*10+i*1e-4;
-    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);terraformLife(it[2],t,dp+5e-5);portTraffic(it[2],t,dp+5e-5);ringLights(it[2],t,dp+5e-5);elevatorRide(it[2],t,dp+5e-5);gatePortal(it[2],t,dp+5e-5);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
+    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);terraformLife(it[2],t,dp+5e-5);portTraffic(it[2],t,dp+5e-5);ringLights(it[2],t,dp+5e-5);elevatorRide(it[2],t,dp+5e-5);gatePortal(it[2],t,dp+5e-5);mirrorShine(it[2],t,dp+5e-5);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
     else if(it[1]===1){const k=rockKey(it[2],it[3],it[4]),b=BOX.get(k);app.stage.img(tx(k),b.x,b.y,dp,{w:b.w,h:b.h})}
     else if(it[1]===2){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,3,it[2],casters,D.dark);const pk=pedKey(it[2]);occ.push(pk?spr(pk,x,y-Math.abs(Math.sin(t*9+it[2].x*5))*.8,dp):spr(astroKey(it[2],t),x,y,dp))}
     else if(it[1]===3){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,carPic(it[2])?8:13,it[2],casters,D.dark);occ.push(spr(roverKey(it[2],t),x,y,dp))}
