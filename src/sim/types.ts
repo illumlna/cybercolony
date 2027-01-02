@@ -148,6 +148,8 @@ export interface Drone {
 export interface Missile {
   x: number; y: number; z: number; tgt: Drone | null; lx: number; ly: number; lz?: number;
   dmg: number; t: number; vz: number; a?: number;
+  /** the building that fired it, and from its left or right side */
+  gun?: number; side?: number;
 }
 export interface Mission { kind: 'camp' | 'sk'; i: number; t: number; x: number; y: number; name: string; boss?: boolean }
 

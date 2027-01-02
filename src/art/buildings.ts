@@ -5,6 +5,9 @@ import { DEF, TAU } from '../sim/defs';
 import { app } from '../game/state';
 import { HH, HW, P } from '../game/env';
 import { tech } from '../game/colony';
+import gunTurretUrl from '../assets/guns/turret.webp';
+import gunMissileUrl from '../assets/guns/missile.webp';
+import gunRailUrl from '../assets/guns/railgun.webp';
 import hq3Url from '../assets/buildings/hq3.webp';
 import hacker3Url from '../assets/buildings/hacker3.webp';
 import habitat2Url from '../assets/buildings/habitat2.webp';
@@ -119,8 +122,27 @@ function tinted(im,col){let m=TINTS.get(im);if(!m)TINTS.set(im,m={});if(m[col])r
   const c=document.createElement('canvas');c.width=(im.naturalWidth||im.width)/2;c.height=(im.naturalHeight||im.height)/2;const x=c.getContext('2d');
   x.drawImage(im,0,0,c.width,c.height);x.globalCompositeOperation='source-atop';x.globalAlpha=.72;x.fillStyle=col;x.fillRect(0,0,c.width,c.height);return m[col]=c}
 /* draws the building's picture, all in one colour with tint */
-function drawPic(b,cx,cy,tint){const p=picOf(b);if(p.img.complete){const[px,py]=P(cx,cy);const im=bareImg(b)||p.img;app.ctx.drawImage(tint?tinted(im,tint):im,px-p.ax*p.k,py-p.ay*p.k*p.sy,p.img.naturalWidth*p.k,p.img.naturalHeight*p.k*p.sy)}}
-app.thumbMode=false;
+/* the weapons that turn, drawn on top of their building's picture: 48 directions each, on a sheet of 8 by 6. In the picture's px:
+   at = the middle of the turntable, box = a frame around it, rest = the direction in the Build menu, and for shots the barrel's tip:
+   how far out, how far to the side and how high; kick = how far the barrel jumps back */
+const gun=(url,at,box,rest,tip,kick)=>({img:Object.assign(new Image(),{src:url}),at,box,rest,tip,kick});
+export const GUN_N=48,GUNS={
+  turret:gun(gunTurretUrl,[320,150],[-230,-200,460,300],1.57,[226,19,60],15),
+  railgun:gun(gunRailUrl,[312,212],[-220,-210,440,290],1.57,[204,25,78],24),
+  missile:gun(gunMissileUrl,[315,232],[-120,-230,240,290],-1.3,[62,29,196],0)};
+export const gunOf=b=>{const g=GUNS[b.type];return g&&g.img.complete&&g.img.naturalWidth?g:null};
+/* a weapon is turned live, apart from its building, while that works (aimGun in scene.ts); otherwise it is part of the drawing */
+export const gunLive=b=>b.state==='active'&&!(b.upg>0)&&!!gunOf(b);
+export const gunFrame=ang=>((Math.round((ang+Math.PI/4)/TAU*GUN_N)%GUN_N)+GUN_N)%GUN_N;
+/** draws one frame with the turntable's middle at the origin, in the picture's px */
+export function drawGun(c,g,f,im=g.img){const w=(im.naturalWidth||im.width)/8,h=(im.naturalHeight||im.height)/6;c.drawImage(im,f%8*w,Math.floor(f/8)*h,w,h,...g.box)}
+/** a building's picture with its weapon, for use outside the map: the canvas and how many px it reaches above the picture */
+export function armedPic(type,ang){const g=gunOf({type}),im=DESIGNS[type][0].p.img;if(!g||!im.naturalWidth)return null;
+  const c=document.createElement('canvas'),top=Math.max(0,-(g.at[1]+g.box[1]));c.width=im.naturalWidth;c.height=im.naturalHeight+top;const x=c.getContext('2d');
+  x.drawImage(im,0,top);x.translate(g.at[0],g.at[1]+top);drawGun(x,g,gunFrame(ang));return{c,top}}
+function drawPic(b,cx,cy,tint){const p=picOf(b);if(p.img.complete){const[px,py]=P(cx,cy);const im=bareImg(b)||p.img;app.ctx.drawImage(tint?tinted(im,tint):im,px-p.ax*p.k,py-p.ay*p.k*p.sy,p.img.naturalWidth*p.k,p.img.naturalHeight*p.k*p.sy);
+  const g=gunOf(b);if(g&&!app.noGun){const c=app.ctx;c.save();c.translate(px+(g.at[0]-p.ax)*p.k,py+(g.at[1]-p.ay)*p.k*p.sy);c.scale(p.k,p.k*p.sy);drawGun(c,g,gunFrame(app.thumbMode||!b.id?g.rest:b.ang||0),tint?tinted(g.img,tint):g.img);c.restore()}}}
+app.thumbMode=false;app.noGun=false;
 /* corridors: habitats side by side join up, each drawing its half of the tube */
 const joinsUp=b=>b.type==='habitat',
   DIRS=[[1,0],[0,1],[-1,0],[0,-1]];

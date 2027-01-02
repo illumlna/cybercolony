@@ -3,7 +3,7 @@
 import { app } from '../game/state';
 import { $ as byId } from '../game/env';
 import { sfx } from '../game/sound';
-import { DESIGNS, bareImg } from '../art/buildings';
+import { DESIGNS, armedPic, bareImg } from '../art/buildings';
 import { dronePic } from '../art/units';
 import { TH } from '../art/kit';
 import { SECTORS } from '../sim/defs';
@@ -58,7 +58,8 @@ class Scene {
     const boss = m.boss && dronePic('boss'); if (boss) this.foes.push(foe(boss.img, 210, [-46, 118], .3));
     // the outpost, or in orbit a station
     const put = (type: string, x: number, y: number, w: number) => { const p = DESIGNS[type as keyof typeof DESIGNS][0].p; if (!p.img.naturalWidth) return;
-      this.props.push({ img: raiderLook((type === 'ring' && station()) || p.img, p.img.naturalWidth, p.img.naturalHeight, w, dpr), x: x - w / 2, y: y - w * p.img.naturalHeight / p.img.naturalWidth * p.sy, w, h: w * p.img.naturalHeight / p.img.naturalWidth * p.sy, wreck: false }); };
+      const gun = armedPic(type, -1.3), iw = p.img.naturalWidth, ih = p.img.naturalHeight + (gun?.top || 0), h = w * ih / iw * p.sy; // the guns point at the fleet
+      this.props.push({ img: raiderLook(gun?.c || (type === 'ring' && station()) || p.img, iw, ih, w, dpr), x: x - w / 2, y: y - h, w, h, wreck: false }); };
     if (orbit) put('ring', -40, 250, 250);
     else { put('hacker', -48, 186, 104); put('turret', -112, 218, 104); put('storage', 16, 218, 104); put('missile', -48, 250, 104); }
     for (let i = 0; i < 90; i++) this.stars.push([Math.random(), Math.random(), rnd(.4, 1.5)]);

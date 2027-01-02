@@ -11,7 +11,7 @@ import glassUrl from '../assets/buildings/mirror-glass.webp';
 import portalUrl from '../assets/buildings/gate-portal.webp';
 import cabinUrl from '../assets/buildings/elevator-cabin.webp';
 import portShipUrl from '../assets/buildings/spaceport-ship.webp';
-import { DESIGNS, picOf, fitSig, bareSig, designId, drawBuilding, drawShadow, links, upTime, bHeight, siteAt } from '../art/buildings';
+import { DESIGNS, picOf, fitSig, bareSig, designId, GUN_N, gunOf, gunLive, gunFrame, drawGun, drawBuilding, drawShadow, links, upTime, bHeight, siteAt } from '../art/buildings';
 import { PEOPLE, PH, buildPaths, crystalDeposit, drawPerson, drawRoad, roadTiles, roadsReady, depthB, drawAstronaut, drawBoulder, drawLamp, drawPaths, MOONISO, MT } from '../art/ground';
 import { carBack, carFace, carPic, collectLights, drawCar, drawDrone, droneLeft, dronePic, drawRover, missionPos, roverFrame } from '../art/units';
 
@@ -44,7 +44,7 @@ function spr(key,x,y,depth,o){const b=BOX.get(key),s=(o&&o.s)||1,k=tx(key),X=x+b
 const stateClass=b=>b.state==='building'||b.state==='repair'?'b':b.upg>0?'u':b.state==='damaged'?'d':'a';
 /* the drawn extent of a building look, measured once from its pixels */
 function shapeOf(b,t){
-  const k=b.type+'|'+b.lvl+'|'+(b.style||'')+(picOf(b)?.img.complete?'+':'')+'|'+stateClass(b)+'|'+links(b)+'|'+fitSig(b)+bareSig(b);let m=SHAPES.get(k);if(m)return m;
+  const k=b.type+'|'+b.lvl+'|'+(b.style||'')+(picOf(b)?.img.complete?'+':'')+(gunOf(b)?'g':'')+'|'+stateClass(b)+'|'+links(b)+'|'+fitSig(b)+bareSig(b);let m=SHAPES.get(k);if(m)return m;
   const s=DEF[b.type].size,o=P(b.gx,b.gy),x0=Math.floor(P(b.gx,b.gy+s)[0]-140),x1=Math.ceil(P(b.gx+s,b.gy)[0]+140),y0=Math.floor(o[1]-560),y1=Math.ceil(P(b.gx+s,b.gy+s)[1]+80);
   const c=document.createElement('canvas');c.width=x1-x0;c.height=y1-y0;const cx=c.getContext('2d',{willReadFrequently:true});cx.setTransform(1,0,0,1,-x0,-y0);
   const main=app.ctx;app.ctx=cx;
@@ -56,13 +56,13 @@ function shapeOf(b,t){
   if(r>=0){m.cols=[];for(let x=a;x<=r;x++){const i=Math.floor((x-a+pad)/COL);for(let y=top;y<=q;y++)if(d[(y*W+x)*4+3]>2){const v=y-top+pad;if(!(m.cols[i]<=v))m.cols[i]=v;break}}}
   SHAPES.set(k,m);return m;
 }
-function bSig(b){const g=DEF[b.type].gun;
+function bSig(b){
   return[fitSig(b),bareSig(b),b.type,b.gx,b.gy,b.lvl,b.style||'',!!picOf(b)?.img.complete,links(b),b.state,b.state==='building'||b.state==='repair'?Math.round(b.prog*48):0,b.upg>0,
-    g?Math.round((b.ang||0)/(TAU/48)):0,!!app.mission,b.type==='missile'&&(b.cd<DEF.missile.gun.cd*.55||!app.S.raidOn),b.type==='lab'&&!!app.S.rs,b.type==='solar'&&stormLeft()>0].join('|')}
+    gunLive(b)?'live':gunOf(b)?gunFrame(b.ang||0):'',!!app.mission,b.type==='lab'&&!!app.S.rs,b.type==='solar'&&stormLeft()>0].join('|')}
 function bakeBuilding(b,t,s){
   const m=shapeOf(b,t),o=P(b.gx,b.gy),box={x:o[0]+m.dx,y:o[1]+m.dy,w:m.w,h:m.h},e=BC.get(b.id);
   s=Math.min(s,TEX_MAX/Math.max(box.w,box.h));
-  bakeInto('b'+b.id,box,s,()=>drawBuilding(b,t));
+  bakeInto('b'+b.id,box,s,()=>{app.noGun=gunLive(b);try{drawBuilding(b,t)}finally{app.noGun=false}});
   BC.set(b.id,Object.assign(e||{},{sig:bSig(b),box,t,s,cols:m.cols}));
 }
 function bakeMask(b,t,e){bakeInto('m'+b.id,e.box,Math.min(e.s,4),()=>drawBuilding(b,t),true);e.msig=e.sig;e.mt=t}
@@ -193,6 +193,21 @@ const along=(q,u)=>{const L=q.slice(1).map((p,i)=>Math.hypot(p[0]-q[i][0],p[1]-q
 function partsOf(b,depth){const p=picOf(b),kx=p.k,ky=p.k*p.sy,s2=DEF[b.type].size/2,[px,py]=P(b.gx+s2,b.gy+s2),sig='|'+fitSig(b);
   return(key,[x,y,w,h],draw,alpha,mx=x+w/2,my=y+h/2,s=1,add=true)=>{bakeOnce(key+sig,{x:0,y:0,w:w*kx,h:h*ky},()=>{const c=app.ctx;c.save();c.scale(kx,ky);c.translate(-x,-y);draw(c);c.restore()});
     spr(key+sig,px+(mx-w*s/2-p.ax)*kx,py+(my-h*s/2-p.ay)*ky,depth,{alpha,s,add})}}
+/* the weapons: each turns to the nearest drone, already before that is in range, looks around slowly while all is quiet, and its
+   barrel jumps back with every shot. Only the picture turns; who is hit when is up to the simulation */
+const AIM=new Map(),turnTo=(a,b)=>{const d=(b-a)%TAU;return d>Math.PI?d-TAU:d<-Math.PI?d+TAU:d};
+function aimGun(b,t,depth){
+  if(!gunLive(b))return;const g=gunOf(b),s=DEF[b.type].size/2,cx=b.gx+s,cy=b.gy+s;let m=AIM.get(b.id);if(!m)AIM.set(b.id,m={a:b.ang||0,t,cd:b.cd,kick:0});
+  const dt=clamp(t-m.t,0,.1);m.t=t;let to=null,best=DEF[b.type].gun.range*(1+.12*(b.lvl-1))*2;
+  for(const d of app.drones){const q=Math.hypot(d.x-cx,d.y-cy);if(q<best){best=q;to=Math.atan2(d.y-cy,d.x-cx)}}
+  const d=turnTo(m.a,to??(b.ang||0)+.7*Math.sin(t*.25+b.id*1.9)),v=(to==null?.7:9)*dt;m.a+=clamp(d,-v,v);
+  if(b.cd>m.cd+.1)m.kick=1;m.cd=b.cd;m.kick=Math.max(0,m.kick-dt*5);
+  const f=gunFrame(m.a),h=f/GUN_N*TAU,k=g.kick*m.kick;
+  partsOf(b,depth)('gun'+b.type+f,g.box,c=>drawGun(c,g,f),1,g.at[0]+g.box[0]+g.box[2]/2-Math.cos(h)*k,g.at[1]+g.box[1]+g.box[3]/2-Math.sin(h)*k*.595,1,false)}
+/* where a building's shots leave its barrels, in world px; null without a weapon that turns */
+function muzzle(id,side){const b=app.S.b.find(q=>q.id===id),m=AIM.get(id);if(!b||!m||!gunLive(b))return null;
+  const g=gunOf(b),p=picOf(b),s=DEF[b.type].size/2,[px,py]=P(b.gx+s,b.gy+s),[l,w,h]=g.tip,a=gunFrame(m.a)/GUN_N*TAU,c=Math.cos(a),n=Math.sin(a);
+  return[px+(g.at[0]+c*l-n*w*side-p.ax)*p.k,py+(g.at[1]+(n*l+c*w*side)*.595-h*.804-p.ay)*p.k*p.sy]}
 function reactorGlow(b,t,depth){
   if(b.type!=='reactor'||b.state!=='active'||b.upg>0||designId(b)!=='alt1')return;
   const part=partsOf(b,depth),T=t+b.id*1.7;
@@ -531,7 +546,7 @@ export function render(t){
   for(const d of app.devils)list.push([d.x+d.y,4,d]);
   list.sort((a,b)=>a[0]-b[0]);
   list.forEach((it,i)=>{const dp=100+it[0]*10+i*1e-4;
-    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);domeShine(it[2],t,dp+5e-5);terraformLife(it[2],t,dp+5e-5);portTraffic(it[2],t,dp+5e-5);ringLights(it[2],t,dp+5e-5);elevatorRide(it[2],t,dp+5e-5);gatePortal(it[2],t,dp+5e-5);mirrorShine(it[2],t,dp+5e-5);hangarTraffic(it[2],t,dp+5e-5);workSite(it[2],t,dp);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
+    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);domeShine(it[2],t,dp+5e-5);aimGun(it[2],t,dp+5e-5);terraformLife(it[2],t,dp+5e-5);portTraffic(it[2],t,dp+5e-5);ringLights(it[2],t,dp+5e-5);elevatorRide(it[2],t,dp+5e-5);gatePortal(it[2],t,dp+5e-5);mirrorShine(it[2],t,dp+5e-5);hangarTraffic(it[2],t,dp+5e-5);workSite(it[2],t,dp);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
     else if(it[1]===1){const k=rockKey(it[2],it[3],it[4]),b=BOX.get(k);app.stage.img(tx(k),b.x,b.y,dp,{w:b.w,h:b.h})}
     else if(it[1]===2){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,3,it[2],casters,D.dark);const pk=pedKey(it[2]);occ.push(pk?spr(pk,x,y-Math.abs(Math.sin(t*9+it[2].x*5))*.8,dp):spr(astroKey(it[2],t),x,y,dp))}
     else if(it[1]===3){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,carPic(it[2])?8:13,it[2],casters,D.dark);occ.push(spr(roverKey(it[2],t),x,y,dp))}
@@ -553,7 +568,7 @@ export function render(t){
     const dk=droneKey(d,t);occ.push(spr(dk,x,y+bob,1100));if(d.flash>0)spr(dk,x,y+bob,1101,{tint:0xffffff,fill:true,alpha:d.flash*.55});
     if(d.hp<d.max){const k=d.size,bx=x,by=y-droneZ(d)+bob,w=d.kind==='boss'?50:20*k,hy=by-(d.kind==='boss'?(dronePic('boss')?44:24):13*k);
       gd.fillStyle(0,.55).fillRect(bx-w/2,hy,w,3).fillStyle(0xff5a5f,1).fillRect(bx-w/2,hy,w*d.hp/d.max,3)}}
-  for(const m of app.missiles){const[x,y]=P(m.x,m.y,m.z);const ca=Math.cos(m.a||0),sa=Math.sin(m.a||0);
+  for(const m of app.missiles){let[x,y]=P(m.x,m.y,m.z);if(m.gun&&m.t<.45){m.from||=muzzle(m.gun,m.side);if(m.from){const k=1-m.t/.45;x+=(m.from[0]-x)*k;y+=(m.from[1]-y)*k}}const ca=Math.cos(m.a||0),sa=Math.sin(m.a||0);
     let dx=(ca-sa)*HW,dy=(ca+sa)*HH-(m.t<.25?40:0);const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
     gd.lineStyle(2.6,0xe9edef,1).lineBetween(x-dx*6,y-dy*6,x+dx*5,y+dy*5).lineStyle(2.6,0xd9454f,1).lineBetween(x+dx*3,y+dy*3,x+dx*6,y+dy*6);
     const f=3+Math.random()*2.5;app.stage.glow(x-dx*7,y-dy*7,f,[255,162,58],1,1103);app.stage.glow(x-dx*7,y-dy*7,f*.5,[255,246,208],1,1103,true)}
@@ -565,9 +580,9 @@ export function render(t){
   // glowing effects
   const ga=app.stage.g(1200,true);
   for(const f of app.fx){
-    if(f.k==='beam'){const a=P(f.x1,f.y1,f.z1),b=P(f.x2,f.y2,f.z2),al=Math.min(1,f.t*8),bw=(f.w||2)*1.5,c=hx(f.c);
+    if(f.k==='beam'){const a=f.gun&&(f.from||=muzzle(f.gun,f.side))||P(f.x1,f.y1,f.z1),b=P(f.x2,f.y2,f.z2),al=Math.min(1,f.t*8),bw=(f.w||2)*1.5,c=hx(f.c);
       ga.lineStyle(bw*3,c,al*.35).lineBetween(a[0],a[1],b[0],b[1]).lineStyle(bw,c,al).lineBetween(a[0],a[1],b[0],b[1]).lineStyle(bw*.4,0xffffff,al*.9).lineBetween(a[0],a[1],b[0],b[1])}
-    else if(f.k==='flash'){const[x,y]=P(f.x,f.y,f.z);const r=60*f.r*(.6+f.t*2);app.stage.glow(x,y,r,f.c||[255,210,150],Math.min(1,f.t*4)*.7,1201);app.stage.glow(x,y,r*.35,[255,255,255],Math.min(1,f.t*6),1202,true)}
+    else if(f.k==='flash'){const[x,y]=f.gun&&(f.from||=muzzle(f.gun,f.side))||P(f.x,f.y,f.z);const r=60*f.r*(.6+f.t*2);app.stage.glow(x,y,r,f.c||[255,210,150],Math.min(1,f.t*4)*.7,1201);app.stage.glow(x,y,r*.35,[255,255,255],Math.min(1,f.t*6),1202,true)}
     else if(f.k==='fire'){const a=1-f.t/f.max;const[x,y]=P(f.x,f.y,f.z+a*10);const r=(f.r*60)*(.6+a*1.4);app.stage.glow(x,y,r,[255,150,50],(1-a)*.85,1201);app.stage.glow(x,y,r*.45,[255,240,190],1-a,1202,true)}
     else if(f.k==='p'){const[x,y]=P(f.x,f.y,f.z);ga.fillStyle(hx(f.c),Math.min(1,f.t*3)).fillCircle(x+f.ox,y+f.oy,1.6)}
     else if(f.k==='hit'){const[x,y]=P(f.x,f.y,f.z);const a=Math.min(1,f.t*5);app.stage.glow(x,y,10,[255,90,60],a,1201);app.stage.glow(x,y,4,[255,230,180],a,1202,true)}

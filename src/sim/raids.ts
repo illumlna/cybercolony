@@ -79,15 +79,16 @@ export function updRaid(S: State, live: Live, dt: number, h: Hooks, rand: Rand =
     if (b.cd <= 0) {
       b.cd = g.cd * (tech(S, 'pdg') ? .75 : 1);
       const dmg = g.dmg * b.lvl * (g.missile ? (tech(S, 'smart') ? 1.35 : 1) : (tech(S, 'pulse') ? 1.3 : 1)) * (b.type === 'railgun' && tech(S, 'hyper') ? 1.5 : 1);
+      const turn = (b.salvo = (b.salvo || 0) + 1) % 2 ? -1 : 1, from = { gun: b.id, side: turn }; // barrels take turns
       if (g.missile) {
-        const side = (b.salvo = (b.salvo || 0) + 1) % 2 ? -.12 : .12;
-        missiles.push({ x: cx + side, y: cy - side, z: 22, tgt: best, lx: best.x, ly: best.y, dmg, t: 0, vz: 60 });
-        h.fx({ k: 'flash', x: cx, y: cy, z: 22, t: .12, r: .5 });
+        const side = turn * .12;
+        missiles.push({ x: cx + side, y: cy - side, z: 22, tgt: best, lx: best.x, ly: best.y, dmg, t: 0, vz: 60, ...from });
+        h.fx({ k: 'flash', x: cx, y: cy, z: 22, t: .12, r: .5, ...from });
       } else {
         best.hp -= dmg; best.flash = 1;
         const z1 = b.type === 'hq' ? 54 : 17;
-        h.fx({ k: 'beam', x1: cx, y1: cy, z1, x2: best.x, y2: best.y, z2: droneZ(best), t: .12, c: '#7ff7ff', w: 2.2 });
-        h.fx({ k: 'flash', x: cx, y: cy, z: z1, t: .08, r: .35, c: [120, 240, 255] });
+        h.fx({ k: 'beam', x1: cx, y1: cy, z1, x2: best.x, y2: best.y, z2: droneZ(best), t: .12, c: '#7ff7ff', w: 2.2, ...from });
+        h.fx({ k: 'flash', x: cx, y: cy, z: z1, t: .08, r: .35, c: [120, 240, 255], ...from });
         if (best.hp <= 0) killDrone(S, drones, best, h);
       }
     }
