@@ -149,7 +149,7 @@ export interface Missile {
   x: number; y: number; z: number; tgt: Drone | null; lx: number; ly: number; lz?: number;
   dmg: number; t: number; vz: number; a?: number;
 }
-export interface Mission { kind: 'camp' | 'sk'; i: number; t: number; x: number; y: number; name: string }
+export interface Mission { kind: 'camp' | 'sk'; i: number; t: number; x: number; y: number; name: string; boss?: boolean }
 
 /** Transient objects that live only while the page is open. */
 export interface Live { drones: Drone[]; missiles: Missile[]; mission: Mission | null; contest?: Contest | null }
@@ -167,6 +167,8 @@ export interface Hooks {
   sparkle(b: Building): void;
   floater(b: Building, txt: string, t: number): void;
   save(): void;
+  /** a battle is over: shows the fight and its message; without it the message is a toast */
+  battle?(m: Mission, won: boolean, msg: string): void;
 }
 
 export type Rand = () => number;

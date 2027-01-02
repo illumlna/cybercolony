@@ -72,7 +72,10 @@ export function step(S: State, tiles: Tiles, live: Live, dt: number, h: Hooks, r
 
   // battles
   if (S.cool > 0) S.cool -= dt;
-  if (live.mission) { live.mission.t -= dt; if (live.mission.t <= 0) { h.toast(resolveMission(S, live.mission, rand)); live.mission = null; } }
+  if (live.mission) { live.mission.t -= dt; if (live.mission.t <= 0) {
+    const m = live.mission, wins = S.wins, msg = resolveMission(S, m, rand); live.mission = null;
+    if (h.battle) h.battle(m, S.wins > wins, msg); else h.toast(msg);
+  } }
   tickResearch(S, dt, h);
   tickContests(S, live, dt, h);
   tickBank(S, dt);

@@ -269,6 +269,23 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #intro li b{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){#sheet,#toast div,#bar .act,#hudX svg{transition:none}#raid.on,#bar .act.pulse{animation:none}#bar .act.pulse{box-shadow:0 0 0 4px var(--gold)}}
 .lg{margin:0 0 6px;font-size:0.875rem;line-height:1.4}
+#battle{position:fixed;inset:0;z-index:7;background:#120a20;touch-action:none}
+#battle[hidden],#battleEnd[hidden],#battleS[hidden]{display:none}
+#battleCv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bt-top{position:absolute;left:0;right:0;top:0;display:flex;gap:16px;justify-content:space-between;max-width:620px;margin:0 auto;
+  padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+.bt-side{flex:1;min-width:0;text-align:right}.bt-side.foe{text-align:left}
+.bt-side b{display:block;font-family:var(--display);font-size:1rem;color:#8ff0ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px #000}
+.bt-side.foe b{color:#ff9a9a}
+.bt-side i{display:block;height:8px;margin-top:6px;border-radius:5px;background:rgba(10,6,20,.7);border:1px solid rgba(255,255,255,.25);overflow:hidden}
+.bt-side u{display:block;height:100%;background:#4fdcf2;transform-origin:right}.bt-side.foe u{background:#ff5a5f;transform-origin:left}
+#battleS{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 16px);background:rgba(24,14,40,.75)}
+#battleEnd{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);margin:0 auto;width:calc(100% - 32px);max-width:400px;box-sizing:border-box;padding:14px 16px 16px;text-align:center;
+  background:var(--panel2);border:1px solid var(--line);border-radius:18px;animation:btIn .35s ease-out}
+#battleEnd h3{margin:0;font-family:var(--display);font-size:1.75rem;color:#ff8a8a}#battle[data-won="1"] #battleEnd h3{color:var(--gold)}
+#battleEnd p{margin:6px 0 12px;line-height:1.4}#battleG{min-width:160px;margin:0 auto;justify-content:center}
+@media (max-height:480px){#battleEnd{left:auto;right:max(16px,env(safe-area-inset-right,0px));margin:0;width:270px}}
+@keyframes btIn{from{opacity:0;transform:translateY(24px)}}
 #talk{position:fixed;inset:0;z-index:6;display:flex;align-items:flex-end;background:linear-gradient(transparent 30%,rgba(10,11,26,.75));
   padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px);padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
 .tk{width:100%;max-width:520px;margin:0 auto;background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:14px;max-height:80vh;overflow-y:auto;touch-action:pan-y}

@@ -56,7 +56,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 app.shk=0;app.drones=[];app.fx=[];app.floaters=[];app.colonists=[];app.missiles=[];app.devils=[];app.mission=null;app.contest=null;app.draft=[];app.devilT=8;
 app.ghost=null;app.placing=null;app.selected=null;
 /* how the simulation reaches the screen */
-export const hooks={toast:m=>toast(m),fx:e=>{app.fx.push(e);if(e.k==='beam')sfx('shot')},boom:(x,y,z,sc)=>{boomAt(x,y,z,sc);sfx('boom')},shake:v=>{app.shk=Math.max(app.shk,v)},
+export const hooks={toast:m=>toast(m),battle:(m,won,msg)=>{save();if(!app.showBattle?.(m,won,msg))toast(msg)},fx:e=>{app.fx.push(e);if(e.k==='beam')sfx('shot')},boom:(x,y,z,sc)=>{boomAt(x,y,z,sc);sfx('boom')},shake:v=>{app.shk=Math.max(app.shk,v)},
   weld:b=>weldSpark(b),sparkle:b=>sparkle(b),floater:(b,txt,t)=>{app.floaters.push({b,txt,t});sfx(/level/i.test(txt)?'level':'ready')},save:()=>save()};
 
 /* ---------- simulation: src/sim/step.ts ---------- */

@@ -10,6 +10,7 @@ import { HAZE } from '../art/ground';
 import { updAmbient } from '../art/units';
 import { PICTURES } from '../art/buildings';
 import { makeThumbs, render, updFx } from '../render/scene';
+import { skip } from '../render/battle';
 import { setEdit, stopPlacing } from './placing';
 import { updAvatarBtn } from '../ui/avatar';
 import { closeDress } from '../ui/dressing';
@@ -32,7 +33,7 @@ app.landed=false;try{app.landed=sessionStorage.getItem('dustfall-land')==='1';se
 if(hadSave||app.landed)$('intro').hidden=true;
 if(app.landed&&!hadSave)setTimeout(()=>toast('Touchdown on '+WD.name),400);
 $('worldPick').innerHTML=worldCards(['moon','mars'],0);wireWorlds($('worldPick'));
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('talk').hidden){endTalk();return}if(!$('dress').hidden){closeDress();return}if(app.placing)stopPlacing();else if(app.editMode)setEdit(false);else closeSheet()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(app.battle){skip();return}if(!$('talk').hidden){endTalk();return}if(!$('dress').hidden){closeDress();return}if(app.placing)stopPlacing();else if(app.editMode)setEdit(false);else closeSheet()}});
 
 app.prev=performance.now();app.saveT=0;app.uiT=0;app.busyT=0;app.frameN=0;app.still=false;app.camX=0;app.camY=0;app.camZ=0;
 /* 30 fps while nothing needs more; full rate while the camera moves (and a moment after) and during a raid. 33, not 30: at 60 Hz
@@ -45,8 +46,9 @@ function pace(dt){
 }
 function frame(now){
   const dt=Math.min(.05,(now-app.prev)/1000);app.prev=now;
+  if(app.battle){app.stage.setFps(app.saver?33:0);app.battle.step(dt);return} // the colony waits while the battle scene plays
   pace(dt);glide(dt);
-  if($('intro').hidden&&$('talk').hidden){sim(dt);app.saveT+=dt;if(app.saveT>5){app.saveT=0;save()}}
+  if($('intro').hidden&&$('talk').hidden){sim(dt);if(app.battle)return;app.saveT+=dt;if(app.saveT>5){app.saveT=0;save()}}
   syncColonists();updColonists(dt);updAmbient(dt);updFx(dt);
   if(app.toastT>0){app.toastT-=dt;if(app.toastT<=0)toastD.classList.remove('on')}
   app.cargoT=(app.cargoT||0)-dt;if(app.cargoT<=0){app.cargoT=5;landCargo()} // cargo lands even while people talk

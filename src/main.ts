@@ -9,6 +9,7 @@ import './art/buildings';
 import './art/ground';
 import './art/units';
 import './render/scene';
+import './render/battle';
 import './game/placing';
 import './ui/avatar';
 import './ui/dressing';

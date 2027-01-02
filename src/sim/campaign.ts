@@ -29,7 +29,7 @@ export function launch(S: State, current: Mission | null, kind: Mission['kind'],
   const tgt = kind === 'camp' ? sector(S.stage) : S.rivals[i]; if (!tgt) return null;
   const h = S.b.find(b => b.type === 'hangar')!;
   S.cool = (kind === 'camp' ? 60 : 45) * (tech(S, 'ion') ? .6 : 1);
-  return { kind, i, t: 6, x: h.gx + 1.62, y: h.gy + .87, name: tgt.name };
+  return { kind, i, t: 6, x: h.gx + 1.62, y: h.gy + .87, name: tgt.name, ...('boss' in tgt && tgt.boss ? { boss: true } : {}) };
 }
 
 /** Settles a finished mission and returns the message to show. */
