@@ -97,7 +97,7 @@ function prodText(b){
 function unlocks(n){const out=ORDER.filter(k=>DEF[k].reqHQ===n).map(k=>DEF[k].name);out.push('level '+Math.min(MAXL,n+1)+' buildings');if(n<=5||n>10)out.push('more land');return out.join(', ')}
 function hqNote(b){return`<span class="muted"><b style="color:var(--gold)">${RANKS[b.lvl-1]}</b>${b.lvl<MAXL?' · next level unlocks '+unlocks(b.lvl+1):' · top colony level'}${STORY[b.lvl]?'<br>'+STORY[b.lvl]:''}</span>`}
 /* only buildings with more than one design have something to pick */
-function designPicker(b){const list=DESIGNS[b.type],cur=designId(b);return list.length<2?'':`<h4 class="sec">Design</h4><div class="stys">${list.map(H=>`<button class="sty${cur===H.id?' on':''}" data-sty="${H.id}" aria-pressed="${cur===H.id}"><img src="${THUMB[b.type+':'+H.id]}" alt=""><span>${H.n}</span></button>`).join('')}</div>${b.type!=='habitat'?'':'<button class="b2 ghost" id="styAll" style="margin-top:8px">Use this design for all habitats</button>'}`}
+function designPicker(b){const list=DESIGNS[b.type],cur=designId(b);return list.length<2?'':`<h4 class="sec">Design</h4><div class="stys">${list.map(H=>`<button class="sty${cur===H.id?' on':''}" data-sty="${H.id}" aria-pressed="${cur===H.id}"><img src="${THUMB[b.type+':'+H.id]}" alt=""><span>${H.n}</span></button>`).join('')}</div>`}
 export function openInfo(b){
   app.sheetMode='info';const d=DEF[b.type];
   const st=b.state==='building'?'Under construction':b.state==='repair'?'Being repaired':b.state==='damaged'?'Knocked out, needs repair':b.upg>0?'Upgrading to level '+(b.lvl+1):(d.prod&&b.type!=='hq'&&(app.S.fe<1||app.S.fw<1))?'Running slow: '+(app.S.fe<1?'not enough power':'not enough workers'):'Working';
@@ -141,7 +141,6 @@ export function openInfo(b){
     // the window covers the lower part of a phone's screen: bring the building above it, so the change shows
     if(innerWidth<700){const c=P(b.gx+d.size/2,b.gy+d.size/2,20);cam.x=c[0];cam.y=c[1]+app.VH*.24/cam.z}}}
   sheet.querySelectorAll('[data-sty]').forEach(e=>e.onclick=()=>{b.style=e.dataset.sty;sparkle(b);openInfo(b);save()});
-  const sa=$('styAll');if(sa)sa.onclick=()=>{let n=0;for(const h of app.S.b)if(h.type==='habitat'&&h!==b){h.style=designId(b);n++}toast(n?'Design applied to '+n+' more habitat'+(n>1?'s':''):'This is your only habitat');save()};
   const del=$('delB');if(del){let armed=false;del.onclick=()=>{
     if(!armed){armed=true;del.textContent='Tap again to demolish';return}
     for(const k in d.cost)app.S.res[k]=Math.min(caps()[k]??Infinity,app.S.res[k]+Math.floor(d.cost[k]*.5));

@@ -3,7 +3,7 @@
 import { fits, fitKey } from './fit';
 import { DEF, TAU } from '../sim/defs';
 import { app } from '../game/state';
-import { FLOOR, HH, HW, P, rng } from '../game/env';
+import { HH, HW, P } from '../game/env';
 import { tech } from '../game/colony';
 import hq3Url from '../assets/buildings/hq3.webp';
 import hacker3Url from '../assets/buildings/hacker3.webp';
@@ -31,12 +31,10 @@ import mirror2Url from '../assets/buildings/mirror2.webp';
 import gate2Url from '../assets/buildings/gate2.webp';
 import elevator3Url from '../assets/buildings/elevator3.webp';
 import mine2Url from '../assets/buildings/mine2.webp';
-import { BLUEN, SH_H, WARM, extrude, faces, lg, line, litQ, neon, patio, poly, prism, rrect } from './kit';
+import { BLUEN, SH_H, WARM, faces, lg, line, litQ, neon, poly } from './kit';
 
 export function bHeight(b){return b.type==='hq'?HQK*height(b):height(b)}
-function height(b){
-  const pc=picOf(b);if(pc)return pc.k*pc.ay*pc.sy;
-  return 14+12*Math.min(b.lvl,5)} // the Cantilever Villa
+function height(b){const p=picOf(b);return p.k*p.ay*p.sy}
 /* cast=true: the shadow the sun casts, which fades at night; cast=false: the contact shadow, which stays */
 export function drawShadow(b,cast){hqScaled(b,()=>shadow(b,cast))}
 function shadow(b,cast){
@@ -51,7 +49,6 @@ function shadow(b,cast){
   poly([P(x0,y0),P(x1+k,y0+k*.15),P(x1+k,y1+k*.15),P(x0,y1)],g,false);
 }
 
-/* ---------- the Cantilever Villa, a habitat inspired by modern villas ---------- */
 /* warm-lit glass on every visible face, split by slim dark mullions */
 export function warmFaces(pts,z0,z1,step,seed){
   for(const f of faces(pts)){const len=Math.hypot(f.b[0]-f.a[0],f.b[1]-f.a[1]);const n=Math.max(1,Math.round(len/(step||.2)));
@@ -62,108 +59,15 @@ export function warmFaces(pts,z0,z1,step,seed){
       line(q[0],q[3],'#2a2420',.7)}
     line(P(f.a[0],f.a[1],z1),P(f.b[0],f.b[1],z1),'#2a2420',.8)}
 }
-/* rounded window cut into a flat wall: a deep white reveal, warm room behind glass, a glass balcony rail and an LED cove */
-function opening(face,c,u0,u1,z0,z1,seed){
-  const mp=(u,z)=>face==='L'?P(u,c,z):P(c,u,z);
-  const path=(eu,ez)=>{const a=u0+eu,b=u1-eu,lo=z0+ez,hi=z1-ez,ru=Math.min(.06,(b-a)/3),rz=Math.min(3,(hi-lo)/3);
-    const pts=[[a+ru,hi],[b-ru,hi],[b,hi,1],[b,hi-rz],[b,lo+rz],[b,lo,1],[b-ru,lo],[a+ru,lo],[a,lo,1],[a,lo+rz],[a,hi-rz],[a,hi,1]];
-    app.ctx.beginPath();let i=0;const S0=mp(pts[0][0],pts[0][1]);app.ctx.moveTo(S0[0],S0[1]);
-    for(i=1;i<pts.length;i++){const p=pts[i];if(p[2]){const cc=mp(p[0],p[1]),n=pts[(i+1)%pts.length],nn=mp(n[0],n[1]);app.ctx.quadraticCurveTo(cc[0],cc[1],nn[0],nn[1]);i++}else{const s=mp(p[0],p[1]);app.ctx.lineTo(s[0],s[1])}}
-    app.ctx.closePath()};
-  const top=mp((u0+u1)/2,z1),bot=mp((u0+u1)/2,z0);
-  path(0,0);app.ctx.fillStyle=lg(top,bot,[[0,'#9aa5ab'],[.35,'#c9d0d3'],[1,'#e3e7e9']]);app.ctx.fill();
-  app.ctx.save();path(.022,1.1);app.ctx.clip();app.EMIT++;
-  app.ctx.fillStyle=lg(top,bot,[[0,'#fff6e4'],[.5,'#ffd79a'],[1,'#e6a466']]);app.ctx.fill();
-  const rr=rng(seed*13+5),span=u1-u0;
-  // interior: curtains, a sofa, a table and a plant
-  for(let i=0;i<3;i++){const u=u0+span*(.2+rr()*.6);const a=mp(u,z1-1.2),b2=mp(u,z0+1.6);line(a,b2,'rgba(255,255,255,.35)',2.2)}
-  {const s0=mp(u0+span*.18,z0+3.2),s1=mp(u0+span*.5,z0+3.2),s2=mp(u0+span*.5,z0+1.2),s3=mp(u0+span*.18,z0+1.2);poly([s0,s1,s2,s3],'#f6f1ea',false)}
-  {const tb=mp(u0+span*.66,z0+2.8);app.ctx.fillStyle='#8a5a3a';app.ctx.fillRect(tb[0]-2.4,tb[1],4.8,1.2);app.ctx.fillRect(tb[0]-.4,tb[1],.8,2.4)}
-  {const pl=mp(u0+span*.86,z0+1.2);app.ctx.fillStyle='#c8794a';app.ctx.beginPath();app.ctx.ellipse(pl[0],pl[1]-1.6,1.9,1.8,0,0,TAU);app.ctx.fill();app.ctx.fillStyle='#a85f36';app.ctx.fillRect(pl[0]-.9,pl[1]-3.6,1.8,1);app.ctx.strokeStyle='#e9d3a6';app.ctx.lineWidth=.9;app.ctx.lineCap='round';app.ctx.beginPath();for(const d of[-1.8,0,1.6]){app.ctx.moveTo(pl[0],pl[1]-3.4);app.ctx.quadraticCurveTo(pl[0]+d*.5,pl[1]-6,pl[0]+d,pl[1]-8.2)}app.ctx.stroke();app.ctx.lineCap='butt';app.ctx.fillStyle='#f3e4c2';for(const d of[-1.8,0,1.6]){app.ctx.beginPath();app.ctx.ellipse(pl[0]+d,pl[1]-8.6,.9,1.6,d*.2,0,TAU);app.ctx.fill()}}
-  for(let i=1;i<4;i++){const u=u0+span*i/4;line(mp(u,z1),mp(u,z0),'rgba(40,32,26,.55)',.6)}
-  {const a=mp(u0,z1-.8),b2=mp(u1,z1-.8);app.ctx.save();app.ctx.globalCompositeOperation='lighter';app.ctx.globalAlpha=.8;line(a,b2,'#ffe2a8',1.6);app.ctx.restore()}
-  {const rl=z0+(z1-z0)*.36;const q=[mp(u0,rl),mp(u1,rl),mp(u1,z0),mp(u0,z0)];poly(q,'rgba(215,236,248,.38)',false);line(q[0],q[1],'rgba(255,255,255,.85)',.8)}
-  app.ctx.fillStyle='rgba(255,255,255,.16)';app.ctx.beginPath();const g0=mp(u0+span*.05,z1),g1=mp(u0+span*.3,z1),g2=mp(u0+span*.12,z0),g3=mp(u0-span*.1,z0);app.ctx.moveTo(g0[0],g0[1]);app.ctx.lineTo(g1[0],g1[1]);app.ctx.lineTo(g2[0],g2[1]);app.ctx.lineTo(g3[0],g3[1]);app.ctx.closePath();app.ctx.fill();
-  {const j=[mp(u0,z1),mp(u0+span*.06,z1),mp(u0+span*.06,z0),mp(u0,z0)];poly(j,'rgba(24,16,10,.3)',false);
-    const k=[mp(u0,z1),mp(u1,z1),mp(u1,z1-2.1),mp(u0,z1-2.1)];poly(k,lg(top,mp((u0+u1)/2,z1-2.1),[[0,'rgba(24,16,10,.6)'],[1,'rgba(24,16,10,0)']]),false)}
-  app.EMIT--;app.ctx.restore();
-  path(.022,1.1);app.ctx.strokeStyle='#1d1a18';app.ctx.lineWidth=.7;app.ctx.stroke();
-  line(mp(u0+.02,z0+.9),mp(u1-.02,z0+.9),'#ffffff',.9);line(mp(u0+.02,z0+.45),mp(u1-.02,z0+.45),'rgba(70,74,78,.4)',.6);
-}
-function lounge(x,y,z,w){const[sx,sy]=P(x,y,z);app.ctx.fillStyle='rgba(60,30,20,.25)';app.ctx.beginPath();app.ctx.ellipse(sx+2,sy+1.2,w+1,w*.38,0,0,TAU);app.ctx.fill();
-  app.ctx.fillStyle=lg([sx,sy-w*.5],[sx,sy+w*.3],[[0,'#ffffff'],[1,'#c9d0d3']]);app.ctx.beginPath();app.ctx.ellipse(sx,sy-1.2,w,w*.42,0,0,TAU);app.ctx.fill();
-  app.ctx.strokeStyle='rgba(60,60,60,.35)';app.ctx.lineWidth=.5;app.ctx.beginPath();app.ctx.ellipse(sx,sy-.8,w*.98,w*.38,0,.1,Math.PI-.1);app.ctx.stroke()}
-function potPlant(x,y,z,s){const[px,py]=P(x,y,z);app.ctx.fillStyle='rgba(60,40,30,.35)';app.ctx.beginPath();app.ctx.ellipse(px+1.2*s,py+.2*s,3.2*s,1.3*s,0,0,TAU);app.ctx.fill();
-  app.ctx.fillStyle=lg([px-2*s,0],[px+2*s,0],[[0,'#a9a096'],[1,'#6f675f']]);app.ctx.beginPath();app.ctx.moveTo(px-2*s,py-3*s);app.ctx.lineTo(px+2*s,py-3*s);app.ctx.lineTo(px+1.5*s,py);app.ctx.lineTo(px-1.5*s,py);app.ctx.closePath();app.ctx.fill();
-  app.ctx.fillStyle='#3a2a20';app.ctx.beginPath();app.ctx.ellipse(px,py-3*s,2*s,.7*s,0,0,TAU);app.ctx.fill();line([px,py-3*s],[px,py-6*s],'#5a4030',.8*s);
-  for(const[dx,dy,r,c]of[[-1.6,-5.5,2.4,'#2f7a3a'],[1.4,-6.2,2.2,'#3f9a4c'],[0,-8,2.4,'#5cb862']]){app.ctx.fillStyle=c;app.ctx.beginPath();app.ctx.arc(px+dx*s,py+dy*s,r*s,0,TAU);app.ctx.fill()}}
-function umbrella(x,y,z){const[px,py]=P(x,y,z);line([px,py],[px,py-12],'#cfd6d9',.9);app.ctx.fillStyle=lg([px-7,py-14],[px+7,py-12],[[0,'#ffffff'],[1,'#d5dadc']]);app.ctx.beginPath();app.ctx.moveTo(px-8,py-11);app.ctx.quadraticCurveTo(px,py-17,px+8,py-11);app.ctx.closePath();app.ctx.fill()}
-/* a balcony on a wall: slab, soffit shadow on the wall below, glass rail, and a chair */
-function balcony(face,c,u0,u1,z,d){
-  const mp=(u,o,h)=>face==='L'?P(u,c+o,h):P(c+o,u,h);
-  poly([mp(u0,0,z),mp(u1,0,z),mp(u1,0,z-2.4),mp(u0,0,z-2.4)],'rgba(40,44,50,.22)',false);
-  poly([mp(u0,0,z+.9),mp(u1,0,z+.9),mp(u1,d,z+.9),mp(u0,d,z+.9)],'#e4e2dc',false);
-  poly([mp(u0,d,z+.9),mp(u1,d,z+.9),mp(u1,d,z),mp(u0,d,z)],face==='L'?'#f4f5f5':'#bfc7cb',false);
-  const a=mp(u0+(u1-u0)*.2,d*.5,z+.9);app.ctx.fillStyle='#8a5a3a';app.ctx.beginPath();app.ctx.ellipse(a[0],a[1]-1.1,1.5,.7,0,0,TAU);app.ctx.fill();
-  poly([mp(u0,d,z+4.2),mp(u1,d,z+4.2),mp(u1,d,z+.9),mp(u0,d,z+.9)],'rgba(205,230,244,.42)',false);
-  line(mp(u0,d,z+4.2),mp(u1,d,z+4.2),'#ffffff',.7);
-  for(const u of[u0,(u0+u1)/2,u1])line(mp(u,d,z+4.2),mp(u,d,z+.9),'rgba(120,130,136,.8)',.45);
-  poly([mp(u0,0,z+4.2),mp(u0,d,z+4.2),mp(u0,d,z+.9),mp(u0,0,z+.9)],'rgba(205,230,244,.28)',false);
-}
-/* a used roof: parapet edge, paved deck with drainage lines, a lit skylight, a plant room and solar cells */
-function roofKit(R,z,L,x0,y0,x1,y1){
-  const I=R.map(p=>{const cx=(x0+x1)/2,cy=(y0+y1)/2;return[cx+(p[0]-cx)*.86,cy+(p[1]-cy)*.86]}).map(p=>P(p[0],p[1],z));
-  poly(I,lg(P(x0,y0,z),P(x1,y1,z),[[0,'#cfcbc3'],[1,'#e2dfd8']]),false);
-  app.ctx.save();app.ctx.beginPath();I.forEach((p,i)=>i?app.ctx.lineTo(p[0],p[1]):app.ctx.moveTo(p[0],p[1]));app.ctx.closePath();app.ctx.clip();
-  app.ctx.strokeStyle='rgba(90,84,76,.2)';app.ctx.lineWidth=.4;app.ctx.beginPath();
-  for(let i=1;i<6;i++){const u=x0+(x1-x0)*i/6,v=y0+(y1-y0)*i/6;let a=P(u,y0,z),b=P(u,y1,z);app.ctx.moveTo(a[0],a[1]);app.ctx.lineTo(b[0],b[1]);a=P(x0,v,z);b=P(x1,v,z);app.ctx.moveTo(a[0],a[1]);app.ctx.lineTo(b[0],b[1])}app.ctx.stroke();app.ctx.restore();
-  // shadow the parapet throws on the deck
-  app.ctx.strokeStyle='rgba(60,54,48,.4)';app.ctx.lineWidth=.9;app.ctx.beginPath();I.forEach((p,i)=>i?app.ctx.lineTo(p[0],p[1]):app.ctx.moveTo(p[0],p[1]));app.ctx.closePath();app.ctx.stroke();
-  const u=x=>x0+(x1-x0)*x,v=y=>y0+(y1-y0)*y;
-  // skylight
-  {const q=[P(u(.56),v(.2),z+1.6),P(u(.8),v(.2),z+1.6),P(u(.8),v(.44),z+1.6),P(u(.56),v(.44),z+1.6)];prism(u(.56),v(.2),u(.8),v(.44),z,1.6,'#d9dde0','#eef0f1','#b9c0c4',{noEdge:true});
-    poly(q.map(p=>[p[0],p[1]]),lg(q[0],q[2],[[0,'#7fa6c2'],[1,'#2b4258']]),'#f4f6f7');litQ(q);line(q[0],q[2],'rgba(255,255,255,.35)',.5)}
-  // plant room with a vent
-  prism(u(.2),v(.22),u(.42),v(.42),z,4.4,'#eceeed','#dfe2e2','#b4bbbf',{noEdge:true});
-  {const[a,c]=P(u(.31),v(.32),z+4.4);app.ctx.fillStyle='#5a646c';app.ctx.beginPath();app.ctx.ellipse(a,c,3,1.5,0,0,TAU);app.ctx.fill();app.ctx.fillStyle='#2f363c';app.ctx.beginPath();app.ctx.ellipse(a,c,1.9,.95,0,0,TAU);app.ctx.fill()}
-  // solar cells
-  if(L>=3){const q=[P(u(.24),v(.6),z+1.6),P(u(.5),v(.6),z+.6),P(u(.5),v(.82),z+.6),P(u(.24),v(.82),z+1.6)];poly(q,lg(q[0],q[2],[[0,'#3a5aa0'],[1,'#16234a']]),'#d8dcde');line(q[0],q[2],'rgba(150,190,240,.3)',.4)}
-}
-function roofDeck(R,z,L,b,t){
-  if(L>=5){const fs=faces(R);for(const f of fs){const q=[P(f.a[0],f.a[1],z+3),P(f.b[0],f.b[1],z+3),P(f.b[0],f.b[1],z),P(f.a[0],f.a[1],z)];poly(q,'rgba(215,236,248,.35)',false);line(q[0],q[1],'rgba(255,255,255,.9)',.7)}}
-}
-function villa(b,t){const tx0=app.TEX;app.TEX=false;try{villa0(b,t)}finally{app.TEX=tx0}}
-function villa0(b,t){
-  const x0=b.gx,y0=b.gy,x1=x0+1,y1=y0+1,cx=x0+.5,cy=y0+.5,L=b.lvl;
-  patio(x0+.04,y0+.04,x1-.04,y1-.04);
-  const fl=Math.min(L,4);
-  const G=rrect(x0+.27,y0+.27,x1-.22,y1-.22,.05);warmFaces(G,1.6,11.5,.17,b.id);
-  {const T=G.map(p=>P(p[0],p[1],11.5));poly(T,'#d9dfe1',false)}
-  // sculpted column under the overhang
-  {const[bx,by]=P(x0+.17,y1-.17,1.6),h=10;app.ctx.fillStyle=lg([bx-4,0],[bx+4,0],[[0,'#ffffff'],[1,'#c3cbcf']]);app.ctx.beginPath();app.ctx.moveTo(bx-2,by);app.ctx.quadraticCurveTo(bx-1,by-h*.5,bx-4.5,by-h);app.ctx.lineTo(bx+4.5,by-h);app.ctx.quadraticCurveTo(bx+1,by-h*.5,bx+2,by);app.ctx.closePath();app.ctx.fill()}
-  let z=11.5;
-  for(let r=0;r<fl;r++){const a0=x0+.08,b0=y0+.08,a1=x1-.08,b1=y1-.08,h=FLOOR;
-    const U=rrect(a0,b0,a1,b1,.14,4);extrude(U,z,h,'#ffffff','#f6f8f8','#cdd5d9',{smooth:true});
-    opening('L',b1,a0+.15,a1-.15,z+2.2,z+9.4,b.id);
-    opening('R',a1,b0+.15,b1-.15,z+2.2,z+9.4,b.id+7);
-    if(r%2)balcony('L',b1,a0+.12,a1-.12,z+1.2,.06);else balcony('R',a1,b0+.12,b1-.12,z+1.2,.06);
-    {const p=P(a0+.14,b1,z+h-.6),q=P(a1-.14,b1,z+h-.6);app.ctx.strokeStyle='rgba(255,255,255,.9)';app.ctx.lineWidth=1.2;app.ctx.beginPath();app.ctx.moveTo(p[0],p[1]);app.ctx.lineTo(q[0],q[1]);app.ctx.stroke()}
-    z+=h}
-  const R=rrect(x0+.08,y0+.08,x1-.08,y1-.08,.14,4);
-  roofKit(R,z,L,x0+.08,y0+.08,x1-.08,y1-.08);roofDeck(R,z,L,b,t);
-  if(L>=5){potPlant(x0+.25,y1-.2,z,.8);potPlant(x1-.2,y1-.28,z,.8);umbrella(cx+.1,cy+.14,z)}
-  if(L>=7){const q=[P(x0+.3,y0+.2,z+3),P(x0+.6,y0+.2,z+3),P(x0+.6,y0+.45,z+1),P(x0+.3,y0+.45,z+1)];poly(q,'#2a3f6e','#c9d0d3')}
-  lounge(x0+.2,y1-.16,1.6,4.6);lounge(x1-.12,y0+.34,1.6,3.6);potPlant(x1-.1,y1-.12,1.6,.8);
-}
 /* painted buildings (#55): pictures, not canvas drawing. k = world px per picture px (the platform fills the footprint),
    (ax,ay) = the platform centre on the ground in the picture. One picture for every level for now; level pictures come later */
 const pic=(src,k,ax,ay,sy=1)=>{const img=new Image();img.src=src;return{img,k,ax,ay,sy}};
-/* the designs of each building; the first is the one it has until its owner picks another. Most are pictures (p), which fill their
-   tiles exactly; the Cantilever Villa is drawn on the canvas. The ids stay as they were when there were more designs: saves, fits and
+/* the designs of each building; the first is the one it has until its owner picks another. Each is a picture (p) that fills its
+   tiles exactly. The ids stay as they were when there were more designs: saves, fits and
    plate masks use them. A building whose saved design is gone gets the first one */
 export const DESIGNS={
   hq:[{id:'alt2',n:'Helix Tower 3',p:pic(hq3Url,128/831,423.4,929.9,.5/.5663)}],
-  habitat:[{id:'alt1',n:'Painted',p:pic(habitat2Url,.1002,319.5,448.6,.929)},{id:'villa',n:'Cantilever Villa'}],
+  habitat:[{id:'alt1',n:'Painted',p:pic(habitat2Url,.1002,319.5,448.6,.929)}],
   drill:[{id:'alt4',n:'New',p:pic(drill5Url,64/640,319.4,380.0,.5/.5983)},{id:'alt2',n:'New 2',p:pic(drill3Url,64/640,319.4,298.1,.5/.5953)},{id:'alt3',n:'New 3',p:pic(drill4Url,64/640,319.5,331.2,.5/.5962)}],
   shieldgen:[{id:'alt1',n:'New',p:pic(shieldgen3Url,64/640,319.5,400.0,.5/.5694)}],
   hacker:[{id:'alt2',n:'New',p:pic(hacker3Url,64/640,319.4,454.8,.5/.5671)}],
@@ -186,13 +90,13 @@ export const DESIGNS={
   elevator:[{id:'alt1',n:'New',p:pic(elevator3Url,128/960,479.1,630,.5/.5694)}],
   gate:[{id:'alt1',n:'New',p:pic(gate2Url,128/960,479,601.4,.5/.5696)}],
   mirror:[{id:'alt1',n:'New',p:pic(mirror2Url,128/960,480,389,.5/.5696)}]};
-export const PICTURES=Object.values(DESIGNS).flat().flatMap(d=>d.p?[d.p]:[]);
+export const PICTURES=Object.values(DESIGNS).flat().map(d=>d.p);
 const design=b=>{const l=DESIGNS[b.type];return l.find(d=>d.id===b.style)||l[0]};
 export const designId=b=>design(b).id;
-export const basePic=b=>design(b).p||null;
+export const basePic=b=>design(b).p;
 // picOf also applies the owner's fit for that design (see fit.ts)
 export const fitSig=b=>{const f=fits[fitKey(b.type,designId(b))];return f?f.k+','+f.ax+','+f.ay+','+f.sy:''}; // so only buildings of the fitted design redraw
-export const picOf=b=>{const p=basePic(b),f=p&&fits[fitKey(b.type,designId(b))];return f?{...p,...f}:p};
+export const picOf=b=>{const p=basePic(b),f=fits[fitKey(b.type,designId(b))];return f?{...p,...f}:p};
 /* hidden base plates (b.bare): each of these designs has a mask, made by hand, that keeps the building and drops the plate painted
    under it. Masks load when a building first needs one; until then it shows with its plate */
 const MASKS=import.meta.glob('../assets/bare/*.webp',{eager:true,query:'?url',import:'default'});
@@ -214,8 +118,8 @@ const TINTS=new WeakMap();
 function tinted(im,col){let m=TINTS.get(im);if(!m)TINTS.set(im,m={});if(m[col])return m[col];
   const c=document.createElement('canvas');c.width=(im.naturalWidth||im.width)/2;c.height=(im.naturalHeight||im.height)/2;const x=c.getContext('2d');
   x.drawImage(im,0,0,c.width,c.height);x.globalCompositeOperation='source-atop';x.globalAlpha=.72;x.fillStyle=col;x.fillRect(0,0,c.width,c.height);return m[col]=c}
-/* draws the building's picture; false when it has none */
-function drawPic(b,cx,cy,tint){const p=picOf(b);if(!p)return false;if(p.img.complete){const[px,py]=P(cx,cy);const im=bareImg(b)||p.img;app.ctx.drawImage(tint?tinted(im,tint):im,px-p.ax*p.k,py-p.ay*p.k*p.sy,p.img.naturalWidth*p.k,p.img.naturalHeight*p.k*p.sy)}return true}
+/* draws the building's picture, all in one colour with tint */
+function drawPic(b,cx,cy,tint){const p=picOf(b);if(p.img.complete){const[px,py]=P(cx,cy);const im=bareImg(b)||p.img;app.ctx.drawImage(tint?tinted(im,tint):im,px-p.ax*p.k,py-p.ay*p.k*p.sy,p.img.naturalWidth*p.k,p.img.naturalHeight*p.k*p.sy)}}
 app.thumbMode=false;
 /* corridors: habitats side by side join up, each drawing its half of the tube */
 const joinsUp=b=>b.type==='habitat',
@@ -249,11 +153,11 @@ export const HQK=1.5;
 function hqScaled(b,f){if(b.type!=='hq')return f();const[ox,oy]=P(b.gx,b.gy);app.ctx.save();app.ctx.translate(ox,oy);app.ctx.scale(HQK,HQK);app.ctx.translate(-ox,-oy);try{return f()}finally{app.ctx.restore()}}
 export function drawBuilding(b,t){app.TEX=!app.thumbMode;try{hqScaled(b,()=>drawBuildingInner(b,t))}finally{app.TEX=false}}
 function drawBuildingInner(b,t){
-  const d=DEF[b.type],s=b.type==='hq'?2:d.size,x0=b.gx,y0=b.gy,x1=x0+s,y1=y0+s,cx=x0+s/2,cy=y0+s/2,L=b.lvl;
+  const d=DEF[b.type],s=b.type==='hq'?2:d.size,x0=b.gx,y0=b.gy,x1=x0+s,y1=y0+s,cx=x0+s/2,cy=y0+s/2;
   if(b.state==='building'||b.state==='repair'&&!b.done){drawSite(b,t);return}
   const joins=b.type==='habitat';
   if(joins)corridors(b,false,.3);
-  if(!drawPic(b,cx,cy))villa(b,t);
+  drawPic(b,cx,cy);
   if(joins)corridors(b,true,.3);
   if(b.state==='damaged'){
     const[x,y]=P(cx,cy,10);app.ctx.fillStyle='rgba(30,12,10,.38)';app.ctx.beginPath();app.ctx.ellipse(x,y,s*30,s*16,0,0,TAU);app.ctx.fill();
@@ -275,7 +179,7 @@ function drawSite(b,t){
     c.setLineDash([5,3.5]);poly([P(x0+.06,y0+.06),P(x1-.06,y0+.06),P(x1-.06,y1-.06),P(x0+.06,y1-.06)],null,'rgba(120,235,250,.75)');c.setLineDash([])}
   // above the line: hologram, or the burnt building
   c.save();c.globalAlpha=rep?1:.3+.05*Math.sin(t*5+b.id);
-  if(!drawPic(done,cx,cy,rep?'#2b2430':'#3fd6f2')&&rep)drawBuildingInner(done,t);c.restore();
+  drawPic(done,cx,cy,rep?'#2b2430':'#3fd6f2');c.restore();
   // below it: the real thing. The cut follows the outline of a block as high as the line
   const m=.5*(1-u),a=x0-.02+m*s,e=y0-.02+m*s,g=x1+.02-m*s,h=y1+.02-m*s,pad=u<1?0:16;
   c.save();c.beginPath();[P(a,h,z),P(a,e,z),P(g,e,z),P(g,h,0),P(a,h,0)].forEach((p,i)=>i===2?(c.lineTo(p[0],p[1]),c.lineTo(...P(g,e,0)),c.lineTo(P(g,e,0)[0]+pad,P(g,e,0)[1]+pad)):i===3?c.lineTo(p[0],p[1]+pad):i===4?(c.lineTo(p[0]-pad,p[1]+pad),c.lineTo(p[0],p[1])):c.lineTo(p[0],p[1]));c.closePath();c.clip();

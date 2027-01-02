@@ -147,6 +147,5 @@ export const SH_H={bank:.6,fashion:.5,lab:.55,missile:.4,reactor:1.05,hq:1.15,ha
 export function rrect(x0,y0,x1,y1,r,n){n=n||3;const c=[[x1-r,y0+r,-Math.PI/2],[x1-r,y1-r,0],[x0+r,y1-r,Math.PI/2],[x0+r,y0+r,Math.PI]];const o=[];
   for(const[cx,cy,a0]of c)for(let i=0;i<=n;i++){const a=a0+i/n*Math.PI/2;o.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r])}return o}
 export const WARM=(q,dim)=>lg(q[0],q[3],dim?[[0,TH.dim[0]],[1,TH.dim[1]]]:[[0,TH.warm[0]],[.55,TH.warm[1]],[1,TH.warm[2]]]);
-/* light grey like the plates of the painted buildings; rgb() keeps prism from tinting it */
-export function patio(x0,y0,x1,y1){prism(x0,y0,x1,y1,0,1.6,'rgb(222,223,226)','rgb(169,171,176)','rgb(106,111,129)',{noEdge:true});
-  app.ctx.strokeStyle='rgba(100,106,124,.25)';app.ctx.lineWidth=.6;app.ctx.beginPath();for(let i=1;i<4;i++){const u=x0+(x1-x0)*i/4;let a=P(u,y0,1.6),b=P(u,y1,1.6);app.ctx.moveTo(a[0],a[1]);app.ctx.lineTo(b[0],b[1]);const v=y0+(y1-y0)*i/4;a=P(x0,v,1.6);b=P(x1,v,1.6);app.ctx.moveTo(a[0],a[1]);app.ctx.lineTo(b[0],b[1])}app.ctx.stroke()}
+export function patio(x0,y0,x1,y1){prism(x0,y0,x1,y1,0,1.6,'#dcd9d3','#b8b3ab','#9a958e',{noEdge:true});
+  app.ctx.strokeStyle='rgba(120,110,100,.22)';app.ctx.lineWidth=.6;app.ctx.beginPath();for(let i=1;i<4;i++){const u=x0+(x1-x0)*i/4;let a=P(u,y0,1.6),b=P(u,y1,1.6);app.ctx.moveTo(a[0],a[1]);app.ctx.lineTo(b[0],b[1]);const v=y0+(y1-y0)*i/4;a=P(x0,v,1.6);b=P(x1,v,1.6);app.ctx.moveTo(a[0],a[1]);app.ctx.lineTo(b[0],b[1])}app.ctx.stroke()}

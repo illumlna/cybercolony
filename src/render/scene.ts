@@ -630,6 +630,6 @@ export function makeThumbs(){
     app.ctx.setTransform(sc,0,0,sc,110,176-s*2*HH*sc);
     try{poly([P(0,0),P(s,0),P(s,s),P(0,s)],TH.tile?TH.tile[0]:`rgb(${TH.sand})`,TH.tile?TH.tile[1]:TH.out);drawBuilding(b,1.2);return oc.toDataURL()}catch(e){return''}};
   for(const type of Object.keys(DEF)){const b={type,gx:0,gy:0,lvl:1,state:'active',id:1,ang:.6,upg:0};
-    THUMB[type]=one(b);for(const H of DESIGNS[type])THUMB[type+':'+H.id]=one({...b,style:H.id,lvl:type==='habitat'?3:1})}
+    THUMB[type]=one(b);for(const H of DESIGNS[type])THUMB[type+':'+H.id]=one({...b,style:H.id})}
   app.ctx=main;app.thumbMode=false;
 }
