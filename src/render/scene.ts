@@ -261,6 +261,19 @@ function portTraffic(b,t,depth){
   if(main>0)for(const[ex,ey]of[[62,-44],[78,-24]])fly('spMain',[0,0,70,70],c=>rxGlow(c,35,35,34,1),main*op*(.8+.2*Math.sin(t*29+ex)),mx+ex*z,my+ey*z,z*(.7+main*.5));
 }
 
+/* the Orbital Ring at work: lights run round the ring, the thrusters under it breathe and the hub's lamp pulses.
+   Picture px: the light strips' ellipse, the hub's lamp, the thrusters [x,y,size] */
+const OR={at:[480,232],r:[380,191],hub:[480,215],jets:[[479,138,0.7],[216,218,0.85],[740,218,0.85],[214,481,1],[748,481,1],[480,537,1]]};
+const orBlue=(c,x,y,r,a)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(215,255,255,${a})`);g.addColorStop(.3,`rgba(70,225,245,${a*.85})`);g.addColorStop(1,'rgba(20,170,235,0)');c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)};
+function ringLights(b,t,depth){
+  if(b.type!=='ring'||b.state!=='active'||b.upg>0||designId(b)!=='alt1')return;
+  const part=partsOf(b,depth),[cx,cy]=OR.at,[rx,ry]=OR.r,[hx,hy]=OR.hub;
+  // three comets, each a bright head with a fading tail (one round in 9 s)
+  for(let i=0;i<3;i++)for(let j=9;j>=0;j--){const a=t*TAU/9+i*TAU/3-j*.05;part('orDot',[0,0,48,48],c=>orBlue(c,24,24,23,1),(1-j/10)**1.5*.95,cx+Math.cos(a)*rx,cy+Math.sin(a)*ry,(1-j*.05)*(1+.16*Math.sin(a)),false)}
+  OR.jets.forEach(([x,y,s],i)=>part('orJet',[0,0,110,90],c=>{c.translate(55,8);c.scale(.8,1.25);orBlue(c,0,14,50,.95)},.42+.38*Math.sin(t*2.6-i*1.05),x,y+22*s,s*(1+.06*Math.sin(t*17+i)),false));
+  part('orHub',[0,0,170,90],c=>{for(const[w,a]of[[15,.25],[6,.95]]){c.strokeStyle=`rgba(40,220,245,${a})`;c.lineWidth=w;c.beginPath();c.ellipse(85,45,56,28,0,0,TAU);c.stroke()}},.5+.5*Math.sin(t*2),hx,hy,1,false);
+}
+
 /* the level badge sits at the building's base: on the front corner, or a side corner if a building in front hides that */
 function badgeSpot(b){const s=DEF[b.type].size,d=depthB(b);
   const hidden=p=>app.S.b.some(o=>{if(o===b||depthB(o)<=d)return false;const e=BC.get(o.id);if(!e)return false;const q=e.box,m=14;return p[0]>q.x+m&&p[0]<q.x+q.w-m&&p[1]>q.y+m&&p[1]<q.y+q.h-m});
@@ -337,7 +350,7 @@ export function render(t){
   for(const d of app.devils)list.push([d.x+d.y,4,d]);
   list.sort((a,b)=>a[0]-b[0]);
   list.forEach((it,i)=>{const dp=100+it[0]*10+i*1e-4;
-    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);terraformLife(it[2],t,dp+5e-5);portTraffic(it[2],t,dp+5e-5);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
+    if(it[1]===0){const e=BC.get(it[2].id);app.stage.img('b'+it[2].id,e.box.x,e.box.y,dp,{w:e.box.w,h:e.box.h});mineWheel(it[2],t,dp+5e-5);shieldField(it[2],t,dp);reactorGlow(it[2],t,dp+5e-5);terraformLife(it[2],t,dp+5e-5);portTraffic(it[2],t,dp+5e-5);ringLights(it[2],t,dp+5e-5);occ.push(['b'+it[2].id,e.box.x,e.box.y,e.box.w,e.box.h,e.msig?'m'+it[2].id:null])}
     else if(it[1]===1){const k=rockKey(it[2],it[3],it[4]),b=BOX.get(k);app.stage.img(tx(k),b.x,b.y,dp,{w:b.w,h:b.h})}
     else if(it[1]===2){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,3,it[2],casters,D.dark);const pk=pedKey(it[2]);occ.push(pk?spr(pk,x,y-Math.abs(Math.sin(t*9+it[2].x*5))*.8,dp):spr(astroKey(it[2],t),x,y,dp))}
     else if(it[1]===3){const[x,y]=P(it[2].x,it[2].y);moverShadow(x,y,carPic(it[2])?8:13,it[2],casters,D.dark);occ.push(spr(roverKey(it[2],t),x,y,dp))}
