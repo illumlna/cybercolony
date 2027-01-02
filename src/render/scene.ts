@@ -298,7 +298,7 @@ function hangarTraffic(b,t,depth){
     if(!app.stage.has(key)||onScreen(at)&&b.hgN!==n){Object.defineProperty(b,'hgN',{value:n,writable:true,configurable:true});bakeInto(key,box,Math.min(zoomScale(),4),()=>{const c=app.ctx,lift=40;c.save();c.scale(p.k,ky);c.translate(-X,-Y);
       c.beginPath();HF.door.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.closePath();c.moveTo(sx,sy-lift);c.lineTo(X,sy-lift-(sx-X)*sl);c.lineTo(X,Y+Hh);c.lineTo(533,Y+Hh);c.lineTo(533,sy+(533-sx)*sl-lift);c.closePath();c.clip();
       c.save();c.translate(x-90,y-62);shade(c);c.restore();c.drawImage(HF.img,mx-w/2,my-h/2,w,h);
-      const d=clamp((x-430)/110,0,1);if(d>0){c.globalCompositeOperation='source-atop';c.fillStyle=`rgba(14,16,28,${d*.72})`;c.fillRect(X,Y,W,Hh)}c.restore()})}
+      const d=clamp((x-430)/110,0,1);if(d>0){c.globalCompositeOperation='source-atop';c.fillStyle=`rgba(24,28,46,${d*.55})`;c.fillRect(X,Y,W,Hh)}c.restore()})}
     app.stage.img(key,at.x,at.y,depth+1e-5,{w:at.w,h:at.h});return}
   const top=partsOf(b,z>60?900:depth+1e-5);
   part('hgShade',[0,0,190,130],shade,near,x+5,y+3,1+(1-near)*.3,false);
