@@ -8,7 +8,7 @@ import { $, cam, centerOn, clamp, clampCam, closeSheet, cv, toast, toastD } from
 import { WD, WORLD, save, sim, syncColonists, updColonists } from './colony';
 import { HAZE } from '../art/ground';
 import { updAmbient } from '../art/units';
-import { ALTS, PICS } from '../art/buildings';
+import { PICTURES } from '../art/buildings';
 import { makeThumbs, render, updFx } from '../render/scene';
 import { setEdit, stopPlacing } from './placing';
 import { updAvatarBtn } from '../ui/avatar';
@@ -26,7 +26,7 @@ if(!hadSave)fresh();
   for(let i=0;i<96*96;i++){const v=Math.random();const o=i*4;im.data[o]=im.data[o+1]=im.data[o+2]=v<.55?20:255;im.data[o+3]=v<.55?Math.random()*34:Math.random()*20}
   x.putImageData(im,0,0);app.NOISE=app.ctx.createPattern(c,'repeat')})();
 makeThumbs();updAvatarBtn();initSound(WORLD);
-for(const p of [...Object.values(PICS),...Object.values(ALTS).flat()])p.img.decode().then(makeThumbs,()=>{}); // painted buildings arrive after the first thumbnails
+for(const p of PICTURES)p.img.decode().then(makeThumbs,()=>{}); // painted buildings arrive after the first thumbnails
 centerOn(N/2,N/2+.5);cam.z=clamp(Math.min(app.VW/330,app.VH/520),.6,1.4);clampCam();
 app.landed=false;try{app.landed=sessionStorage.getItem('dustfall-land')==='1';sessionStorage.removeItem('dustfall-land')}catch(e){}
 if(hadSave||app.landed)$('intro').hidden=true;

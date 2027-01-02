@@ -11,7 +11,7 @@ import glassUrl from '../assets/buildings/mirror-glass.webp';
 import portalUrl from '../assets/buildings/gate-portal.webp';
 import cabinUrl from '../assets/buildings/elevator-cabin.webp';
 import portShipUrl from '../assets/buildings/spaceport-ship.webp';
-import { HQSTYLES, PICS, picOf, fitSig, bareSig, designId, pstyles, HSTYLES, drawBuilding, drawShadow, links, upTime, bHeight, siteAt } from '../art/buildings';
+import { DESIGNS, picOf, fitSig, bareSig, designId, drawBuilding, drawShadow, links, upTime, bHeight, siteAt } from '../art/buildings';
 import { PEOPLE, PH, buildPaths, crystalDeposit, drawPerson, drawRoad, roadTiles, roadsReady, depthB, drawAstronaut, drawBoulder, drawLamp, drawPaths, MOONISO, MT } from '../art/ground';
 import { carBack, carFace, carPic, collectLights, drawCar, drawDrone, droneLeft, dronePic, drawRover, missionPos, roverFrame } from '../art/units';
 
@@ -630,10 +630,6 @@ export function makeThumbs(){
     app.ctx.setTransform(sc,0,0,sc,110,176-s*2*HH*sc);
     try{poly([P(0,0),P(s,0),P(s,s),P(0,s)],TH.tile?TH.tile[0]:`rgb(${TH.sand})`,TH.tile?TH.tile[1]:TH.out);drawBuilding(b,1.2);return oc.toDataURL()}catch(e){return''}};
   for(const type of Object.keys(DEF)){const b={type,gx:0,gy:0,lvl:1,state:'active',id:1,ang:.6,upg:0};
-    const ST=pstyles(type);THUMB[type]=THUMB[type+':'+ST[0].id]=one(b);if(PICS[type]&&type!=='hq')for(const S of ST.slice(1))THUMB[type+':'+S.id]=one({...b,style:S.id})}
-  for(const H of HSTYLES){const oc=document.createElement('canvas');oc.width=220;oc.height=180;app.ctx=oc.getContext('2d');app.ctx.setTransform(1.55,0,0,1.55,110,172-2*HH*1.55);
-    try{drawBuilding({type:'habitat',gx:0,gy:0,lvl:3,style:H.id,state:'active',id:1,ang:.6,upg:0},1.2);THUMB['habitat:'+H.id]=oc.toDataURL()}catch(e){THUMB['habitat:'+H.id]=''}}
-  for(const H of HQSTYLES){const oc=document.createElement('canvas');oc.width=220;oc.height=200;app.ctx=oc.getContext('2d');const sc=.7;app.ctx.setTransform(sc,0,0,sc,110,196-96*sc);
-    try{drawBuilding({type:'hq',gx:0,gy:0,lvl:4,style:H.id,state:'active',id:1,ang:.6,upg:0},1.2);THUMB['hq:'+H.id]=oc.toDataURL()}catch(e){THUMB['hq:'+H.id]=''}}
+    THUMB[type]=one(b);for(const H of DESIGNS[type])THUMB[type+':'+H.id]=one({...b,style:H.id,lvl:type==='habitat'?3:1})}
   app.ctx=main;app.thumbMode=false;
 }

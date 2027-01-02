@@ -12,7 +12,7 @@ import { $, P, cam, closeSheet, fmt, fmtT, sheet, toast } from '../game/env';
 import { esc } from './esc';
 import { ICON, costHTML } from './icons';
 import { QUESTS, bCost, canPay, caps, fleetPower, has, hooks, hq, labB, labSpeed, launch, lootOf, maxHp, maxLvl, pay, repCost, save, sector, sparkle, techCount, techState, upCost } from '../game/colony';
-import { HQSTYLES, HSTYLES, PICS, canBare, designId, habStyleId, hqStyle, picOf, pstyles, upTime } from '../art/buildings';
+import { DESIGNS, canBare, designId, picOf, upTime } from '../art/buildings';
 import { openFit } from './fit';
 import { THUMB } from '../render/scene';
 import { startMove, startPlacing } from '../game/placing';
@@ -96,7 +96,8 @@ function prodText(b){
 }
 function unlocks(n){const out=ORDER.filter(k=>DEF[k].reqHQ===n).map(k=>DEF[k].name);out.push('level '+Math.min(MAXL,n+1)+' buildings');if(n<=5||n>10)out.push('more land');return out.join(', ')}
 function hqNote(b){return`<span class="muted"><b style="color:var(--gold)">${RANKS[b.lvl-1]}</b>${b.lvl<MAXL?' · next level unlocks '+unlocks(b.lvl+1):' · top colony level'}${STORY[b.lvl]?'<br>'+STORY[b.lvl]:''}</span>`}
-function designPicker(b){const hqb=b.type==='hq',hab=b.type==='habitat',list=hqb?HQSTYLES:hab?HSTYLES:pstyles(b.type),cur=designId(b),key=b.type+':';return`<h4 class="sec">Design</h4><div class="stys${hqb?' hq':''}">${list.map(H=>`<button class="sty${cur===H.id?' on':''}" data-sty="${H.id}" aria-pressed="${cur===H.id}"><img src="${THUMB[key+H.id]}" alt=""><span>${H.n}</span></button>`).join('')}</div>${!hab?'':'<button class="b2 ghost" id="styAll" style="margin-top:8px">Use this design for all habitats</button>'}`}
+/* only buildings with more than one design have something to pick */
+function designPicker(b){const list=DESIGNS[b.type],cur=designId(b);return list.length<2?'':`<h4 class="sec">Design</h4><div class="stys">${list.map(H=>`<button class="sty${cur===H.id?' on':''}" data-sty="${H.id}" aria-pressed="${cur===H.id}"><img src="${THUMB[b.type+':'+H.id]}" alt=""><span>${H.n}</span></button>`).join('')}</div>${b.type!=='habitat'?'':'<button class="b2 ghost" id="styAll" style="margin-top:8px">Use this design for all habitats</button>'}`}
 export function openInfo(b){
   app.sheetMode='info';const d=DEF[b.type];
   const st=b.state==='building'?'Under construction':b.state==='repair'?'Being repaired':b.state==='damaged'?'Knocked out, needs repair':b.upg>0?'Upgrading to level '+(b.lvl+1):(d.prod&&b.type!=='hq'&&(app.S.fe<1||app.S.fw<1))?'Running slow: '+(app.S.fe<1?'not enough power':'not enough workers'):'Working';
@@ -119,7 +120,7 @@ export function openInfo(b){
   sheet.innerHTML=`<div class="sh-head"><div class="shh"><img class="shi" src="${THUMB[b.type]}" alt=""><div><h3>${d.name} · Lv ${b.lvl}</h3><span class="sst">${st}</span></div></div><button class="x" aria-label="Close">✕</button></div>
   <div class="info"><div class="txt">${b.type==='hq'?hqNote(b):''}
   <dl class="stats"><dt>Output</dt><dd>${prodText(b)}</dd><dt>Power</dt><dd>${en}</dd><dt>Workers</dt><dd>${d.workers||0}</dd><dt>Health</dt><dd>${Math.ceil(b.hp)} / ${maxHp(b)}</dd></dl>
-  <div class="hp"><i style="width:${(100*b.hp/maxHp(b)).toFixed(0)}%"></i></div>${b.state==='building'||b.state==='repair'||b.upg>0?`<div class="muted" style="font-size:.75rem;margin-top:4px">${b.upg>0?'Upgrade':'Done'} in ${fmtT(b.upg>0?b.upg:Math.max(0,(1-(b.prog||0))*DEF[b.type].time))}</div>`:''}</div></div>${b.type==='habitat'||PICS[b.type]?designPicker(b):''}${b.type==='bank'&&b.state==='active'?bankPanel(b):''}${b.type==='fashion'&&b.state==='active'?shopPanel():''}<div class="btns sh-acts">${btns}</div>`;
+  <div class="hp"><i style="width:${(100*b.hp/maxHp(b)).toFixed(0)}%"></i></div>${b.state==='building'||b.state==='repair'||b.upg>0?`<div class="muted" style="font-size:.75rem;margin-top:4px">${b.upg>0?'Upgrade':'Done'} in ${fmtT(b.upg>0?b.upg:Math.max(0,(1-(b.prog||0))*DEF[b.type].time))}</div>`:''}</div></div>${designPicker(b)}${b.type==='bank'&&b.state==='active'?bankPanel(b):''}${b.type==='fashion'&&b.state==='active'?shopPanel():''}<div class="btns sh-acts">${btns}</div>`;
   if(b.type==='bank'&&b.state==='active')wireBank();
   sheet.querySelector('.x').onclick=closeSheet;
   const up=$('upB');if(up)up.onclick=()=>{if(!canPay(uc)){toast('Need more '+missingTxt(uc)+' to upgrade.');return}pay(uc);b.upg=upTime(b);toast(d.name+' upgrading to level '+(b.lvl+1)+' · '+fmtT(b.upg));openInfo(b);save()};
@@ -140,7 +141,7 @@ export function openInfo(b){
     // the window covers the lower part of a phone's screen: bring the building above it, so the change shows
     if(innerWidth<700){const c=P(b.gx+d.size/2,b.gy+d.size/2,20);cam.x=c[0];cam.y=c[1]+app.VH*.24/cam.z}}}
   sheet.querySelectorAll('[data-sty]').forEach(e=>e.onclick=()=>{b.style=e.dataset.sty;sparkle(b);openInfo(b);save()});
-  const sa=$('styAll');if(sa)sa.onclick=()=>{let n=0;for(const h of app.S.b)if(h.type==='habitat'&&h!==b){h.style=habStyleId(b);n++}toast(n?'Design applied to '+n+' more habitat'+(n>1?'s':''):'This is your only habitat');save()};
+  const sa=$('styAll');if(sa)sa.onclick=()=>{let n=0;for(const h of app.S.b)if(h.type==='habitat'&&h!==b){h.style=designId(b);n++}toast(n?'Design applied to '+n+' more habitat'+(n>1?'s':''):'This is your only habitat');save()};
   const del=$('delB');if(del){let armed=false;del.onclick=()=>{
     if(!armed){armed=true;del.textContent='Tap again to demolish';return}
     for(const k in d.cost)app.S.res[k]=Math.min(caps()[k]??Infinity,app.S.res[k]+Math.floor(d.cost[k]*.5));

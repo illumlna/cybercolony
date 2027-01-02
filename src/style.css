@@ -163,7 +163,6 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .act.edit{background:#ece8e2;color:#2a2420}
 .act.research{background:var(--purple);color:#1d1240;min-width:0}
 .stys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.stys.hq .sty img{height:120px}
 .stys.fits .sty img{height:110px}
 .dr-fit{height:90px;margin-top:4px}
 @media (max-width:480px){.stys{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -214,7 +213,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media (max-height:480px){#sheet{max-height:82%}.sty img{height:44px}
   /* beside the close button, clear of the title */
   body:has(#sheet.open) #toast{justify-content:flex-end;padding-right:calc(max(16px,env(safe-area-inset-right,0px)) + 52px)}
-  .stys.hq .sty img,.stys.fits .sty img{height:80px}}
+  .stys.fits .sty img{height:80px}}
 .sh-head h3{margin:0;font-family:var(--display);font-weight:400;font-size:1.375rem;letter-spacing:.02em;text-wrap:balance}
 .x{background:transparent;border:1px solid var(--line);border-radius:10px;width:36px;height:36px;font-size:1.125rem;flex:none}
 .cards{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory;touch-action:pan-x}

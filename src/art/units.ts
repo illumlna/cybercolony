@@ -6,7 +6,7 @@ import { app } from '../game/state';
 import { HH, HW, P } from '../game/env';
 import { WD, area, occAt } from '../game/colony';
 import { extrude, faces, hex, lg, line, poly, rrect } from './kit';
-import { HQK, bHeight, picOf, hqDims, hqDimsG, hqDimsV, hqStyle, warmFaces } from './buildings';
+import { bHeight, warmFaces } from './buildings';
 import scoutUrl from '../assets/drones/scout.webp';
 import bossUrl from '../assets/drones/boss.webp';
 import siegeUrl from '../assets/drones/siege.webp';
@@ -27,15 +27,14 @@ export function collectLights(t){
     if(b.state==='damaged'){add(P(cx,cy,8),40*s,[255,120,40],.5+.25*Math.sin(t*13+b.id));continue}
     add(P(cx,cy,4),(b.type==='hq'?62:30*s)+5*lv,[255,188,118],.5);
     if(b.type==='turret'||b.type==='missile'){const p=P(cx,cy,18);add(p,22,[255,214,150],.7);add(p,4,[255,236,200],.9,G)}
-    if(b.type==='drill'){const p=picOf(b)?P(cx,cy,bHeight(b)*.8):P(cx+.08,cy+.08,46+Math.min(b.lvl,6)*4);add(p,34,[255,110,220],.8);add(p,7,[255,160,235],1,G)}
+    if(b.type==='drill'){const p=P(cx,cy,bHeight(b)*.8);add(p,34,[255,110,220],.8);add(p,7,[255,160,235],1,G)}
     if(b.type==='greenhouse'){add(P(cx,cy,12),48,[210,140,255],.75);add(P(cx,cy,12),30,[140,255,180],.4)}
     if(b.type==='reactor')add(P(b.gx+1.38,b.gy+1.38,6),80,[110,200,255],.6);
     if(b.type==='bank'){const k=Math.floor(t*5+b.id)%3;add(P(cx,cy,8),58,[255,201,74],.8);add(P(cx,cy,34),30,[255,201,74],.6+.3*Math.sin(t*5));for(let i=0;i<3;i++){const p=P(b.gx+.2+i*.3,b.gy+1,2);add(p,i===k?16:7,[255,214,120],i===k?.9:.4);add(p,2,[255,236,190],1,G)}}
     if(b.type==='fashion')add(P(cx,cy,8),50,[255,190,200],.65);
     if(b.type==='lab'){add(P(cx,cy,8),46,[255,200,140],.7);if(b.lvl>=3)add(P(b.gx+.65,b.gy+.65,36),22,[255,220,170],.7)}
-    if(b.type==='hq'){const st=hqStyle(b);if(st==='spire'){const H=hqDims(b.lvl);add(P(b.gx+1.5,b.gy+1.5,6),120,[255,205,145],.75);add(P(b.gx+1.5,b.gy+1.5,H.zt*.55*HQK),105,[255,200,140],.5);add(P(b.gx+1.5,b.gy+1.5,H.zt*.85*HQK),40,[255,214,150],.4);if(b.lvl>=6){const sb=P(b.gx+1.5,b.gy+1.5,H.zt*HQK-2);if(Math.floor(t*1.5)%2)add([sb[0],sb[1]-25],4,[255,60,70],1,G)}}else{const top=st==='villa'?hqDimsV(b.lvl).zt:st==='glass'?hqDimsG(b.lvl).top:bHeight(b);add(P(b.gx+1.5,b.gy+1.5,6),120,[255,205,145],.75);add(P(b.gx+1.5,b.gy+1.5,top*.55*(st==='villa'||st==='glass'?HQK:1)),105,[255,214,150],.45)}}
-    if(b.type==='hangar'&&b.style==='classic'){add(P(b.gx+1.6,b.gy+.87,8),70,[255,200,140],.75);const k=Math.floor(t*6)%6,v=b.gy+.12+(1.48)*k/5,p=P(b.gx+1.94,v,1.8);add(p,3,[255,236,190],1,G);add(p,18,[255,214,150],.5);if(b.lvl>=2)add(P(b.gx+.27,b.gy+1.8,26+Math.min(b.lvl,6)*2+4),26,[255,200,140],.6)}
-    else if(b.type==='hangar'){add(P(b.gx+.8,b.gy+(b.style==='painted'?1.8:1.4),10),60,[255,200,140],.7)} // the open door of the painted hangars
+    if(b.type==='hq'){add(P(b.gx+1.5,b.gy+1.5,6),120,[255,205,145],.75);add(P(b.gx+1.5,b.gy+1.5,bHeight(b)*.55),105,[255,214,150],.45)}
+    if(b.type==='hangar')add(P(b.gx+.8,b.gy+1.4,10),60,[255,200,140],.7); // its open door
   }
   for(let x=0;x<N;x++)for(let y=0;y<N;y++)if(app.tiles[x][y].t==='crystal'&&!occAt(x,y))add(P(x+.5,y+.5,4),30,[255,110,220],.6);
   for(const c of app.colonists)add(P(c.x,c.y,6),12,[255,236,200],.5);
